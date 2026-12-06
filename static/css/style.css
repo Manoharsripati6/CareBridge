@@ -1,0 +1,528 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap');
+
+/* =========================
+   GLOBAL VARIABLES
+========================= */
+
+:root {
+    --primary: #24483D;
+    --secondary: #557968;
+    --accent: #A8BDAA;
+    --background: #F8F8F2;
+    --surface: #FFFFFF;
+    --light: #EAF0E9;
+    --text: #263B33;
+    --muted: #78847C;
+    --border: #E3E8E0;
+    --shadow: 0 15px 45px rgba(36, 72, 61, 0.08);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+}
+
+/* =========================
+   NAVIGATION
+========================= */
+
+header {
+    width: 100%;
+    background: rgba(248, 248, 242, 0.94);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+}
+
+.navbar {
+    max-width: 1250px;
+    margin: auto;
+    padding: 20px 35px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: -1.2px;
+}
+
+.nav-links {
+    display: flex;
+    gap: 38px;
+}
+
+.nav-links a {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: color 0.25s ease;
+}
+
+.nav-links a:hover {
+    color: var(--primary);
+}
+
+.nav-buttons {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.login {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.signup,
+.primary-btn {
+    display: inline-block;
+    background: var(--primary);
+    color: white;
+    padding: 12px 25px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.signup:hover,
+.primary-btn:hover {
+    background: var(--secondary);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(36, 72, 61, 0.16);
+}
+
+/* =========================
+   HERO SECTION
+========================= */
+
+.hero {
+    max-width: 1250px;
+    margin: auto;
+    padding: 100px 35px;
+    display: grid;
+    grid-template-columns: 1fr 0.95fr;
+    align-items: center;
+    gap: 75px;
+}
+
+.eyebrow {
+    color: var(--secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    margin-bottom: 24px;
+}
+
+.hero h1 {
+    font-size: clamp(45px, 5.5vw, 72px);
+    line-height: 1.12;
+    letter-spacing: -3px;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.hero h1 span {
+    display: inline-block;
+    font-family: 'Playfair Display', serif;
+    font-weight: 500;
+    font-style: italic;
+    color: var(--secondary);
+}
+
+.hero-description {
+    max-width: 490px;
+    margin: 27px 0 35px;
+    font-size: 16px;
+    line-height: 1.9;
+    color: var(--muted);
+}
+
+.hero-buttons {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.secondary-btn {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary);
+    border-bottom: 1px solid var(--accent);
+    padding-bottom: 4px;
+    transition: all 0.3s ease;
+}
+
+.secondary-btn:hover {
+    color: var(--secondary);
+    border-color: var(--primary);
+}
+
+.hero-image {
+    position: relative;
+}
+
+.hero-image::before {
+    content: "";
+    position: absolute;
+    width: 75%;
+    height: 85%;
+    background: var(--light);
+    right: -18px;
+    bottom: -18px;
+    border-radius: 10px;
+    z-index: -1;
+}
+
+.hero-image img {
+    width: 100%;
+    height: 460px;
+    object-fit: cover;
+    border-radius: 9px;
+    box-shadow: var(--shadow);
+}
+
+/* =========================
+   ABOUT SECTION
+========================= */
+
+.intro {
+    background: var(--light);
+    padding: 100px 25px;
+    text-align: center;
+}
+
+.intro h2 {
+    max-width: 720px;
+    margin: auto;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 4vw, 45px);
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--primary);
+}
+
+.intro > p:last-child {
+    max-width: 650px;
+    margin: 25px auto 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.9;
+}
+
+/* =========================
+   FEATURES SECTION
+========================= */
+
+.features {
+    max-width: 1100px;
+    margin: auto;
+    padding: 105px 35px;
+}
+
+.section-heading {
+    margin-bottom: 55px;
+}
+
+.section-heading h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 43px;
+    font-weight: 500;
+    color: var(--primary);
+}
+
+.feature {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 20px;
+    padding: 35px 25px;
+    border-top: 1px solid var(--border);
+    transition: all 0.3s ease;
+}
+
+.feature:last-child {
+    border-bottom: 1px solid var(--border);
+}
+
+.feature:hover {
+    background: rgba(234, 240, 233, 0.55);
+    padding-left: 35px;
+}
+
+.feature > span {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--secondary);
+    padding-top: 5px;
+}
+
+.feature h3 {
+    font-size: 21px;
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.feature p {
+    max-width: 600px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* =========================
+   CALL TO ACTION
+========================= */
+
+.cta {
+    background: var(--primary);
+    padding: 100px 25px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.cta::before,
+.cta::after {
+    content: "";
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 50%;
+}
+
+.cta::before {
+    width: 350px;
+    height: 350px;
+    top: -220px;
+    left: -100px;
+}
+
+.cta::after {
+    width: 400px;
+    height: 400px;
+    bottom: -280px;
+    right: -100px;
+}
+
+.cta .eyebrow {
+    color: #B8D1BE;
+}
+
+.cta h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: 500;
+    color: white;
+    margin-bottom: 15px;
+}
+
+.cta p:not(.eyebrow) {
+    color: #D1DDD5;
+    font-size: 15px;
+    margin-bottom: 30px;
+}
+
+.cta .primary-btn {
+    background: white;
+    color: var(--primary);
+    position: relative;
+    z-index: 1;
+}
+
+.cta .primary-btn:hover {
+    background: var(--light);
+}
+
+/* =========================
+   FOOTER
+========================= */
+
+footer {
+    padding: 45px 25px;
+    text-align: center;
+    background: var(--background);
+}
+
+footer .logo {
+    font-size: 24px;
+}
+
+footer p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+footer .copyright {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+}
+
+/* =========================
+   ANIMATIONS
+========================= */
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero-content {
+    animation: fadeUp 0.8s ease both;
+}
+
+.hero-image {
+    animation: fadeUp 1s ease both;
+}
+
+/* =========================
+   RESPONSIVE DESIGN
+========================= */
+
+@media (max-width: 900px) {
+    .hero {
+        gap: 40px;
+        padding: 75px 30px;
+    }
+
+    .hero-image img {
+        height: 380px;
+    }
+
+    .nav-links {
+        gap: 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 18px 22px;
+    }
+
+    .nav-links {
+        display: none;
+    }
+
+    .hero {
+        grid-template-columns: 1fr;
+        padding: 65px 25px;
+    }
+
+    .hero h1 {
+        font-size: 48px;
+    }
+
+    .hero-image img {
+        height: 350px;
+    }
+
+    .intro {
+        padding: 75px 25px;
+    }
+
+    .features {
+        padding: 75px 25px;
+    }
+
+    .section-heading h2 {
+        font-size: 35px;
+    }
+
+    .cta {
+        padding: 75px 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .logo {
+        font-size: 22px;
+    }
+
+    .navbar {
+        padding: 16px;
+    }
+
+    .nav-buttons {
+        gap: 15px;
+    }
+
+    .signup {
+        padding: 10px 14px;
+        font-size: 12px;
+    }
+
+    .hero {
+        padding: 55px 20px;
+    }
+
+    .hero h1 {
+        font-size: 42px;
+        letter-spacing: -2px;
+    }
+
+    .hero-description {
+        font-size: 14px;
+    }
+
+    .hero-buttons {
+        gap: 20px;
+    }
+
+    .hero-image img {
+        height: 280px;
+    }
+
+    .feature {
+        grid-template-columns: 40px 1fr;
+        gap: 12px;
+        padding: 25px 10px;
+    }
+
+    .feature h3 {
+        font-size: 18px;
+    }
+
+    .intro h2 {
+        font-size: 31px;
+    }
+}
