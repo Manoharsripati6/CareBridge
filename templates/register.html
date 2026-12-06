@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | CareBridge</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+
+    <nav class="auth-nav">
+        <a href="/" class="logo">CareBridge</a>
+        <a href="/" class="back-link">Back to home</a>
+    </nav>
+
+    <main class="register-container">
+
+        <section class="register-heading">
+            <p class="eyebrow">GET STARTED</p>
+            <h1>Let's make healthcare more connected.</h1>
+            <p>Create your CareBridge account to get started.</p>
+        </section>
+
+        <section class="auth-card register-card">
+
+            <h2>Create your account</h2>
+            <p class="subtext">Tell us a little about yourself.</p>
+
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <p class="alert">{{ message }}</p>
+                {% endfor %}
+            {% endwith %}
+
+            <form action="/register" method="POST">
+
+                <label for="name">Full name</label>
+                <input type="text" id="name" name="name"
+                       placeholder="Enter your full name" required>
+
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email"
+                       placeholder="you@example.com" required>
+
+                <label for="phone">Phone number</label>
+                <input type="tel" id="phone" name="phone"
+                       placeholder="Enter your phone number">
+
+                <label for="role">I am registering as</label>
+                <select id="role" name="role" required>
+                    <option value="">Select your role</option>
+                    <option value="patient">Patient</option>
+                    <option value="doctor">Doctor</option>
+                </select>
+
+                <!-- Doctor fields -->
+                <div id="doctor-fields" hidden>
+
+                    <label for="specialization">Specialization</label>
+                    <input type="text" id="specialization"
+                           name="specialization"
+                           placeholder="e.g. Cardiologist">
+
+                    <label for="license_number">Medical License Number</label>
+                    <input type="text" id="license_number"
+                           name="license_number"
+                           placeholder="Enter your license number">
+
+                </div>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                       placeholder="Create a password" minlength="8" required>
+
+                <label for="confirm-password">Confirm password</label>
+                <input type="password" id="confirm-password"
+                       name="confirm_password"
+                       placeholder="Re-enter your password" required>
+
+                <button type="submit" class="auth-button">
+                    Create Account
+                </button>
+
+            </form>
+
+            <p class="auth-footer">
+                Already have an account?
+                <a href="/login">Sign in</a>
+            </p>
+
+        </section>
+
+    </main>
+
+    <script>
+        const role = document.getElementById("role");
+        const doctorFields = document.getElementById("doctor-fields");
+
+        role.addEventListener("change", function () {
+
+            if (role.value === "doctor") {
+                doctorFields.hidden = false;
+            } else {
+                doctorFields.hidden = true;
+            }
+
+        });
+    </script>
+
+</body>
+</html>
