@@ -11,7 +11,7 @@
 
     <header>
         <nav class="navbar">
-            <a href="#" class="logo">CareBridge</a>
+            <a href="{{ url_for('index') }}" class="logo">CareBridge</a>
 
             <div class="nav-links">
                 <a href="#about">About</a>
@@ -20,8 +20,8 @@
             </div>
 
             <div class="nav-buttons">
-                <a href="login.html" class="login">Log in</a>
-                <a href="register.html" class="signup">Get Started</a>
+                <a href="{{ url_for('login') }}" class="login">Log in</a>
+                <a href="{{ url_for('register') }}" class="signup">Get Started</a>
             </div>
         </nav>
     </header>
@@ -42,7 +42,7 @@
                 </p>
 
                 <div class="hero-buttons">
-                    <a href="register.html" class="primary-btn">Get Started</a>
+                    <a href="{{ url_for('register') }}" class="primary-btn">Get Started</a>
                     <a href="#about" class="secondary-btn">Learn More</a>
                 </div>
             </div>
@@ -111,12 +111,12 @@
             <p class="eyebrow">TAKE THE FIRST STEP</p>
             <h2>Your health deserves attention.</h2>
             <p>Start keeping track of what matters.</p>
-            <a href="register.html" class="primary-btn">Join CareBridge</a>
+            <a href="{{ url_for('register') }}" class="primary-btn">Join CareBridge</a>
         </section>
     </main>
 
     <footer>
-        <a href="#" class="logo">CareBridge</a>
+        <a href="{{ url_for('index') }}" class="logo">CareBridge</a>
         <p>Making healthcare more connected.</p>
         <p class="copyright">© 2026 CareBridge. All rights reserved.</p>
     </footer>
