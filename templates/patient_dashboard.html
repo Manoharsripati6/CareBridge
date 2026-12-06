@@ -1,0 +1,631 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Patient Dashboard | CareBridge</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <a href="{{ url_for('index') }}" class="logo">
+            <span class="logo-icon">C</span>
+            CareBridge
+        </a>
+
+        <p class="side-label">WORKSPACE</p>
+
+        <a href="#overview" class="side-link active">Dashboard</a>
+        <a href="#analytics" class="side-link">Health Analytics</a>
+        <a href="#symptom-form" class="side-link">Log Symptoms</a>
+        <a href="#history" class="side-link">Symptom History</a>
+        <a href="#doctor" class="side-link">My Doctor</a>
+
+        <div class="sidebar-bottom">
+            <a href="{{ url_for('logout') }}" class="side-link">Sign out</a>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN DASHBOARD -->
+    <main class="dashboard">
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+
+        <!-- HEADER -->
+        <header class="topbar" id="overview">
+
+            <div>
+                <p class="eyebrow">PATIENT WORKSPACE</p>
+
+                <h1>
+                    Good morning, {{ user.name if user else "Patient" }}
+                </h1>
+
+                <p class="muted">
+                    Here's an overview of your health activity.
+                </p>
+            </div>
+
+            <div class="profile">
+                {{ user.name[0].upper() if user and user.name else "P" }}
+            </div>
+
+        </header>
+
+
+        <!-- WELCOME BANNER -->
+        <section class="welcome-banner">
+
+            <div class="welcome-content">
+
+                <p class="banner-label">YOUR HEALTH, YOUR STORY</p>
+
+                <h2>Every small detail matters.</h2>
+
+                <p>
+                    Track your symptoms, understand your health patterns
+                    and stay connected with your doctor.
+                </p>
+
+                <a href="#symptom-form" class="banner-button">
+                    Log today's symptoms
+                </a>
+
+            </div>
+
+            <div class="banner-decoration">
+                <div class="decoration-circle circle-one"></div>
+                <div class="decoration-circle circle-two"></div>
+                <div class="health-symbol">+</div>
+            </div>
+
+        </section>
+
+
+        <!-- STATISTICS -->
+        <section class="stats-grid">
+
+            <article class="stat-card">
+
+                <div class="stat-top">
+                    <span class="stat-icon blue">01</span>
+                    <span class="stat-caption">ALL TIME</span>
+                </div>
+
+                <p>Total symptom entries</p>
+
+                <h2>{{ total_entries | default(0) }}</h2>
+
+                <span class="stat-description">
+                    Total records maintained
+                </span>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-top">
+                    <span class="stat-icon purple">02</span>
+                    <span class="stat-caption">LAST 30 DAYS</span>
+                </div>
+
+                <p>Average severity</p>
+
+                <h2>
+                    {{ average_severity | default(0) }}
+                    <small>/ 10</small>
+                </h2>
+
+                <span class="stat-description">
+                    Average symptom intensity
+                </span>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-top">
+                    <span class="stat-icon orange">03</span>
+                    <span class="stat-caption">RECENT ACTIVITY</span>
+                </div>
+
+                <p>Last recorded</p>
+
+                {% if last_record %}
+
+                    <h2 class="date-stat">
+                        {{ last_record.timestamp.strftime("%d %b") }}
+                    </h2>
+
+                    <span class="stat-description">
+                        {{ last_record.timestamp.strftime("%I:%M %p") }}
+                    </span>
+
+                {% else %}
+
+                    <h2 class="date-stat">No records</h2>
+
+                    <span class="stat-description">
+                        Start logging symptoms
+                    </span>
+
+                {% endif %}
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-top">
+                    <span class="stat-icon green">04</span>
+                    <span class="stat-caption">CARE TEAM</span>
+                </div>
+
+                <p>Doctor connection</p>
+
+                <h2 class="connection-number">--</h2>
+
+                <span class="stat-description">
+                    Connection status
+                </span>
+
+            </article>
+
+        </section>
+
+
+        <!-- HEALTH ANALYTICS -->
+        <section class="analytics-section" id="analytics">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="eyebrow">HEALTH INSIGHTS</p>
+
+                    <h2>Symptom severity trends</h2>
+
+                    <p class="muted">
+                        Monitor your average symptom severity over the last 30 days.
+                    </p>
+                </div>
+
+                <span class="period-label">Last 30 days</span>
+
+            </div>
+
+
+            <!-- LINE CHART -->
+            <div class="chart-card">
+
+                <div class="chart-heading">
+
+                    <div>
+                        <h3>Average daily severity</h3>
+
+                        <p>
+                            Daily average severity on a scale of 1 to 10
+                        </p>
+                    </div>
+
+                    <span class="chart-tag">30 DAYS</span>
+
+                </div>
+
+
+                <div class="chart-container">
+
+                    <canvas
+                        id="severityChart"
+                        data-dates="{{ chart_dates | default([]) | tojson | forceescape }}"
+                        data-averages="{{ chart_averages | default([]) | tojson | forceescape }}">
+                    </canvas>
+
+                </div>
+
+
+                <div class="chart-footer">
+                    <span class="chart-indicator"></span>
+                    Average symptom severity
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SYMPTOM FORM AND DOCTOR -->
+        <section class="content-grid">
+
+
+            <!-- SYMPTOM FORM -->
+            <div class="panel" id="symptom-form">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <p class="eyebrow">DAILY JOURNAL</p>
+
+                        <h2>Log a symptom</h2>
+
+                        <p class="muted">
+                            Record how you are feeling today.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <form action="{{ url_for('patient_dashboard') }}" method="POST">
+
+                    <label for="symptom">
+                        What are you experiencing?
+                    </label>
+
+                    <textarea
+                        id="symptom"
+                        name="description"
+                        placeholder="Describe how you are feeling..."
+                        required></textarea>
+
+
+                    <label for="severity">
+                        Severity level (1–10)
+                    </label>
+
+                    <div class="severity-input">
+
+                        <input
+                            type="number"
+                            id="severity"
+                            name="severity"
+                            min="1"
+                            max="10"
+                            placeholder="Enter severity from 1 to 10"
+                            required>
+
+                        <span>/ 10</span>
+
+                    </div>
+
+                    <p class="input-help">
+                        1 = Very mild, 10 = Extremely severe
+                    </p>
+
+
+                    <label for="date">
+                        Date and time
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="date"
+                        name="timestamp"
+                        required>
+
+
+                    <button type="submit" class="primary-btn">
+                        Save symptom entry
+                    </button>
+
+                </form>
+
+            </div>
+
+
+            <!-- DOCTOR PANEL -->
+            <div class="panel doctor-panel" id="doctor">
+
+                <p class="eyebrow">YOUR CARE TEAM</p>
+
+                <h2>Connected doctor</h2>
+
+
+                <div class="doctor-profile">
+
+                    <div class="doctor-avatar">DR</div>
+
+                    <div>
+                        <h3>Doctor details</h3>
+                        <p>Your healthcare provider</p>
+                    </div>
+
+                </div>
+
+
+                <div class="doctor-status">
+                    <span class="status-dot"></span>
+                    Connection feature coming soon
+                </div>
+
+
+                <div class="doctor-info">
+
+                    <p>
+                        Connect with your doctor to share your symptom
+                        history and support your consultations.
+                    </p>
+
+                </div>
+
+
+                <button class="outline-btn" type="button" disabled>
+                    Doctor details
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- SYMPTOM HISTORY -->
+        <section class="panel history-panel" id="history">
+
+            <div class="panel-heading">
+
+                <div>
+                    <p class="eyebrow">YOUR RECORDS</p>
+
+                    <h2>Symptom history</h2>
+
+                    <p class="muted">
+                        Review your previously recorded symptoms.
+                    </p>
+                </div>
+
+                <a href="#history" class="view-link">
+                    View all
+                </a>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Symptom</th>
+                            <th>Severity</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for symptom in symptoms | default([]) %}
+
+                        <tr>
+
+                            <td class="symptom-name">
+                                {{ symptom.description }}
+                            </td>
+
+
+                            <td>
+
+                                {% if symptom.severity <= 3 %}
+
+                                    <span class="severity low">
+                                        {{ symptom.severity }} / 10
+                                    </span>
+
+                                {% elif symptom.severity <= 6 %}
+
+                                    <span class="severity medium">
+                                        {{ symptom.severity }} / 10
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="severity high">
+                                        {{ symptom.severity }} / 10
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td>
+                                {{ symptom.timestamp.strftime("%d %b %Y") }}
+                            </td>
+
+
+                            <td>
+                                {{ symptom.timestamp.strftime("%I:%M %p") }}
+                            </td>
+
+                        </tr>
+
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="4" class="empty-state">
+                                No symptom records found.
+                                Start by logging a symptom.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="dashboard-footer">
+            CareBridge · Your health journey, connected.
+        </footer>
+
+    </main>
+
+
+    <!-- CHART JAVASCRIPT -->
+    <script>
+
+        // Get the canvas element
+        const chartCanvas = document.getElementById("severityChart");
+
+
+        // Read chart data from HTML attributes
+        const dates = JSON.parse(chartCanvas.dataset.dates);
+
+        const averages = JSON.parse(chartCanvas.dataset.averages);
+
+
+        // Create the line chart
+        new Chart(chartCanvas, {
+
+            type: "line",
+
+            data: {
+
+                labels: dates,
+
+                datasets: [{
+
+                    label: "Average severity",
+
+                    data: averages,
+
+                    borderColor: "#5577e8",
+
+                    backgroundColor: "rgba(85, 119, 232, 0.12)",
+
+                    borderWidth: 3,
+
+                    fill: true,
+
+                    tension: 0.35,
+
+                    pointRadius: 3,
+
+                    pointHoverRadius: 7,
+
+                    pointBackgroundColor: "#5577e8",
+
+                    spanGaps: false
+
+                }]
+
+            },
+
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+
+                plugins: {
+
+                    legend: {
+                        display: false
+                    },
+
+                    tooltip: {
+
+                        backgroundColor: "#263653",
+
+                        padding: 12,
+
+                        callbacks: {
+
+                            label: function(context) {
+
+                                return "Average severity: " +
+                                    context.parsed.y + " / 10";
+
+                            }
+
+                        }
+
+                    }
+
+                },
+
+
+                scales: {
+
+                    y: {
+
+                        min: 1,
+
+                        max: 10,
+
+                        ticks: {
+                            stepSize: 1
+                        },
+
+                        title: {
+                            display: true,
+                            text: "Severity (1–10)"
+                        },
+
+                        grid: {
+                            color: "#edf0f5"
+                        }
+
+                    },
+
+
+                    x: {
+
+                        title: {
+                            display: true,
+                            text: "Date"
+                        },
+
+                        grid: {
+                            display: false
+                        }
+
+                    }
+
+                }
+
+            }
+
+        });
+
+    </script>
+
+</body>
+
+</html>
