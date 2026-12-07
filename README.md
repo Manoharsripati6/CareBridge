@@ -56,7 +56,7 @@ You need Python 3.9 or newer. The project was developed and tested on Python 3.1
 ### 1. Get the code
 
 ```powershell
-git clone <your-repo-url>
+git clone https://github.com/Manoharsripati6/CareBridge.git
 cd CareBridge
 ```
 
