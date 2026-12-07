@@ -1,4 +1,3 @@
-
 from flask import Flask, render_template, request, redirect, session, flash
 from models import db, User, PatientProfile, DoctorProfile, SymptomLog, DoctorPatient, DoctorNote
 from dotenv import load_dotenv
@@ -111,16 +110,24 @@ def login():
 
         if user and check_password_hash(user.password_hash, password):
 
+            if not user.is_active:
+                flash("Your account is inactive. Contact administrator.")
+                return redirect("/login")
+
             session["user_id"] = user.id
             session["role"] = user.role
 
             if user.role == "patient":
                 return redirect("/patient-dashboard")
 
-            else:
+            elif user.role == "doctor":
                 return redirect("/doctor-dashboard")
 
-        flash("Invalid email or password!")
+            elif user.role == "admin":
+                return redirect("/admin-dashboard")
+
+            else:
+                flash("Invalid email or password!")
 
     return render_template("login.html")
 
@@ -603,6 +610,7 @@ def save_doctor_note(patient_id):
 
 
 # Patient: search for doctors
+
 @app.route("/find-doctors")
 def find_doctors():
 
@@ -611,7 +619,7 @@ def find_doctors():
 
     user = db.session.get(User, session["user_id"])
 
-    if not user:
+    if not user or not user.is_active:
         session.clear()
         return redirect("/login")
 
@@ -626,6 +634,9 @@ def find_doctors():
     doctors_query = DoctorProfile.query.join(
         User,
         DoctorProfile.user_id == User.id
+    ).filter(
+        DoctorProfile.is_verified == True,
+        User.is_active == True
     )
 
     if search_text:
@@ -664,8 +675,6 @@ def find_doctors():
         doctors=doctor_results,
         search_text=search_text
     )
-
-
 # Patient: send a connection request
 @app.route("/request-doctor/<int:doctor_id>", methods=["POST"])
 def request_doctor(doctor_id):
@@ -815,7 +824,160 @@ def revoke_connection(connection_id):
     flash("Doctor access has been revoked.")
     return redirect("/my-connections")
 
+# Admin Dashboard
+@app.route("/admin-dashboard")
+def admin_dashboard():
 
+    if "user_id" not in session or session.get("role") != "admin":
+        return redirect("/login")
+
+    admin = db.session.get(User, session["user_id"])
+
+    if not admin or not admin.is_active:
+        session.clear()
+        return redirect("/login")
+
+    # Dashboard statistics
+    total_users = User.query.count()
+
+    total_patients = User.query.filter_by(
+        role="patient"
+    ).count()
+
+    total_doctors = User.query.filter_by(
+        role="doctor"
+    ).count()
+
+    active_users = User.query.filter_by(
+        is_active=True
+    ).count()
+
+    # Doctors waiting for verification
+    pending_doctors = DoctorProfile.query.filter_by(
+        is_verified=False
+    ).all()
+
+    # Recent users
+    recent_users = User.query.filter(
+        User.role.in_(["patient", "doctor"])
+    ).order_by(
+        User.created_at.desc()
+    ).limit(10).all()
+
+    # Recent connections
+    connections = DoctorPatient.query.order_by(
+        DoctorPatient.requested_at.desc()
+    ).limit(15).all()
+
+    connection_results = []
+
+    for connection in connections:
+
+        patient = db.session.get(
+            PatientProfile,
+            connection.patient_id
+        )
+
+        doctor = db.session.get(
+            DoctorProfile,
+            connection.doctor_id
+        )
+
+        patient_user = db.session.get(
+            User, patient.user_id
+        ) if patient else None
+
+        doctor_user = db.session.get(
+            User, doctor.user_id
+        ) if doctor else None
+
+        if patient_user and doctor_user:
+            connection_results.append({
+                "connection": connection,
+                "patient_name": patient_user.name,
+                "doctor_name": doctor_user.name
+            })
+
+    return render_template(
+        "admin_dashboard.html",
+        admin=admin,
+        total_users=total_users,
+        total_patients=total_patients,
+        total_doctors=total_doctors,
+        active_users=active_users,
+        pending_doctors=pending_doctors,
+        recent_users=recent_users,
+        connections=connection_results
+    )
+
+
+# Verify or reject a doctor
+@app.route("/admin/doctor/<int:doctor_id>/<action>", methods=["POST"])
+def admin_doctor_action(doctor_id, action):
+
+    if "user_id" not in session or session.get("role") != "admin":
+        return redirect("/login")
+
+    doctor = db.session.get(DoctorProfile, doctor_id)
+
+    if not doctor:
+        flash("Doctor not found!")
+        return redirect("/admin-dashboard")
+
+    if action == "verify":
+
+        doctor.is_verified = True
+        flash("Doctor verified successfully!")
+
+    elif action == "unverify":
+
+        doctor.is_verified = False
+        flash("Doctor verification removed!")
+
+    else:
+        flash("Invalid action!")
+        return redirect("/admin-dashboard")
+
+    db.session.commit()
+
+    return redirect("/admin-dashboard")
+
+
+# Activate or deactivate user accounts
+@app.route("/admin/user/<int:user_id>/<action>", methods=["POST"])
+def admin_user_action(user_id, action):
+
+    if "user_id" not in session or session.get("role") != "admin":
+        return redirect("/login")
+
+    target_user = db.session.get(User, user_id)
+
+    if not target_user:
+        flash("User not found!")
+        return redirect("/admin-dashboard")
+
+    # Admin cannot modify another admin account here
+    if target_user.role not in ["patient", "doctor"]:
+        flash("Cannot modify this account!")
+        return redirect("/admin-dashboard")
+
+    if action == "deactivate":
+
+        target_user.is_active = False
+        flash("Account deactivated!")
+
+    elif action == "activate":
+
+        target_user.is_active = True
+        flash("Account activated!")
+
+    else:
+        flash("Invalid action!")
+        return redirect("/admin-dashboard")
+
+    db.session.commit()
+
+    return redirect("/admin-dashboard")
 
 # Logout
 @app.route("/logout")

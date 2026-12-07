@@ -1,0 +1,302 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareBridge Admin</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f3ed;
+            color: #26352e;
+        }
+
+        header {
+            background: #244b3b;
+            color: white;
+            padding: 22px 6%;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        main {
+            width: 90%;
+            max-width: 1150px;
+            margin: 30px auto;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .stat, section {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e5e5dc;
+        }
+
+        .stat p {
+            color: #68756d;
+        }
+
+        .stat strong {
+            font-size: 28px;
+        }
+
+        section {
+            margin-bottom: 25px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .approve {
+            background: #dcefe2;
+            color: #24583b;
+        }
+
+        .remove {
+            background: #f7e5df;
+            color: #8a3e2c;
+        }
+
+        .flash {
+            padding: 12px;
+            background: #e8f1e8;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        @media(max-width: 600px) {
+            main {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>CareBridge Admin</h2>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</header>
+
+<main>
+
+    <h2>Welcome, {{ admin.name }}</h2>
+    <p>Manage users and doctor verification.</p>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- Dashboard Statistics -->
+    <div class="stats">
+
+        <div class="stat">
+            <p>Total Users</p>
+            <strong>{{ total_users }}</strong>
+        </div>
+
+        <div class="stat">
+            <p>Patients</p>
+            <strong>{{ total_patients }}</strong>
+        </div>
+
+        <div class="stat">
+            <p>Doctors</p>
+            <strong>{{ total_doctors }}</strong>
+        </div>
+
+        <div class="stat">
+            <p>Active Users</p>
+            <strong>{{ active_users }}</strong>
+        </div>
+
+    </div>
+
+
+    <!-- Doctor Verification -->
+    <section>
+
+        <h3>Doctor Verification</h3>
+
+        {% if pending_doctors %}
+
+        <table>
+            <tr>
+                <th>Doctor ID</th>
+                <th>Specialization</th>
+                <th>License</th>
+                <th>Action</th>
+            </tr>
+
+            {% for doctor in pending_doctors %}
+
+            <tr>
+                <td>{{ doctor.user_id }}</td>
+                <td>{{ doctor.specialization }}</td>
+                <td>{{ doctor.license_number }}</td>
+
+                <td>
+                    <form method="POST"
+                        action="{{ url_for('admin_doctor_action',
+                        doctor_id=doctor.id, action='verify') }}">
+
+                        <button class="approve" type="submit">
+                            Verify
+                        </button>
+
+                    </form>
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+        {% else %}
+
+        <p>No doctors waiting for verification.</p>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- User Management -->
+    <section>
+
+        <h3>User Management</h3>
+
+        <table>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+
+            {% for account in recent_users %}
+
+            <tr>
+                <td>{{ account.name }}</td>
+                <td>{{ account.email }}</td>
+                <td>{{ account.role }}</td>
+
+                <td>
+                    {{ "Active" if account.is_active else "Inactive" }}
+                </td>
+
+                <td>
+
+                    {% if account.is_active %}
+
+                    <form method="POST"
+                        action="{{ url_for('admin_user_action',
+                        user_id=account.id, action='deactivate') }}">
+
+                        <button class="remove" type="submit">
+                            Deactivate
+                        </button>
+
+                    </form>
+
+                    {% else %}
+
+                    <form method="POST"
+                        action="{{ url_for('admin_user_action',
+                        user_id=account.id, action='activate') }}">
+
+                        <button class="approve" type="submit">
+                            Activate
+                        </button>
+
+                    </form>
+
+                    {% endif %}
+
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </section>
+
+
+    <!-- Doctor Patient Connections -->
+    <section>
+
+        <h3>Doctor-Patient Connections</h3>
+
+        <table>
+            <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Status</th>
+                <th>Requested Date</th>
+            </tr>
+
+            {% for item in connections %}
+
+            <tr>
+                <td>{{ item.patient_name }}</td>
+                <td>{{ item.doctor_name }}</td>
+                <td>{{ item.connection.status }}</td>
+
+                <td>
+                    {{ item.connection.requested_at.strftime('%d %b %Y') }}
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </section>
+
+    <p>Admin access does not include patient symptom descriptions or clinical notes.</p>
+
+</main>
+
+</body>
+</html>

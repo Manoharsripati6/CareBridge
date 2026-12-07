@@ -1,3 +1,5 @@
 flask
 jinja2
 flask_sqlalchemy
+flask-wtf
+python-dotenv
