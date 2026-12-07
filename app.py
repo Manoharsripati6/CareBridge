@@ -1,6 +1,8 @@
-from flask import Flask, render_template, request, redirect, session, flash
+from flask import Flask, render_template, request, redirect, session, flash, jsonify, g
+from functools import wraps
 from models import db, User, PatientProfile, DoctorProfile, SymptomLog, DoctorPatient, DoctorNote
 from dotenv import load_dotenv
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, date, timedelta
 from sqlalchemy import or_
@@ -16,9 +18,37 @@ app.secret_key = os.getenv("SECRET_KEY")
 if not app.secret_key:
     raise ValueError("SECRET_KEY is missing from your .env file")
 
+# Protect all forms from CSRF attacks
+csrf = CSRFProtect(app)
 
-# Database configuration
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///carebridge.db"
+
+# Browser caching: let browsers keep static files (CSS, JS) for 1 year
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 60 * 60 * 24 * 365
+
+
+# Add a version number to every static file link, e.g. app.css?v=1765000000.
+# The number is the time the file was last changed, so after you edit a file
+# its link changes and browsers download the new version.
+@app.url_defaults
+def add_static_version(endpoint, values):
+    if endpoint == "static" and "filename" in values:
+        file_path = os.path.join(app.static_folder, values["filename"])
+
+        if os.path.isfile(file_path):
+            values["v"] = int(os.path.getmtime(file_path))
+
+
+# Don't let browsers save copies of pages with personal data.
+# Static files are skipped, so they keep their 1-year cache.
+@app.after_request
+def no_store_for_pages(response):
+    if not request.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+# Database configuration (tests set DATABASE_URL to use a separate database)
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///carebridge.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
@@ -26,6 +56,34 @@ db.init_app(app)
 with app.app_context():
     db.create_all()
     print("Database initialized!")
+
+
+# Only let signed-in, active users with one of the given roles open a page.
+# The logged-in user is saved in g.user for the page to use.
+def login_required(*roles):
+    def decorator(view):
+        @wraps(view)
+        def wrapper(*args, **kwargs):
+            user = None
+
+            if "user_id" in session:
+                user = db.session.get(User, session["user_id"])
+
+            if not user or not user.is_active or user.role not in roles:
+                if user and not user.is_active:
+                    session.clear()
+                    flash("Your account is inactive. Contact administrator.")
+
+                if request.path.startswith("/api/"):
+                    return jsonify({"error": "Please log in first."}), 401
+
+                return redirect("/login")
+
+            g.user = user
+            return view(*args, **kwargs)
+
+        return wrapper
+    return decorator
 
 
 # Landing page
@@ -40,7 +98,9 @@ def register():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
+        phone = request.form.get("phone", "").strip()
         password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
         role = request.form.get("role", "")
 
         if not name or not email or not password:
@@ -59,11 +119,20 @@ def register():
             flash("Password must have at least 8 characters!")
             return redirect("/register")
 
+        if password != confirm_password:
+            flash("Passwords do not match!")
+            return redirect("/register")
+
+        if len(phone) > 15:
+            flash("Phone number cannot be longer than 15 characters!")
+            return redirect("/register")
+
         hashed_password = generate_password_hash(password)
 
         user = User(
             name=name,
             email=email,
+            phone=phone or None,
             password_hash=hashed_password,
             role=role
         )
@@ -129,22 +198,18 @@ def login():
             else:
                 flash("Invalid email or password!")
 
+        else:
+            flash("Invalid email or password!")
+
     return render_template("login.html")
 
 
 # Patient dashboard
 @app.route("/patient-dashboard", methods=["GET", "POST"])
+@login_required("patient")
 def patient_dashboard():
-    # Checking whether patient is logged in
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect("/login")
-
     # Getting logged-in user
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     # Getting patient profile
     patient = PatientProfile.query.filter_by(user_id=user.id).first()
@@ -176,6 +241,10 @@ def patient_dashboard():
 
         if severity < 1 or severity > 10:
             flash("Severity must be between 1 and 10.")
+            return redirect("/patient-dashboard")
+
+        if timestamp > datetime.now() + timedelta(minutes=5):
+            flash("Date and time cannot be in the future.")
             return redirect("/patient-dashboard")
 
         # Create symptom record
@@ -300,20 +369,120 @@ def patient_dashboard():
     )
 
 
+# API: submit a new symptom entry
+# Exempt from CSRF so API clients (Postman, curl) can call it.
+# It only accepts JSON, which other websites' forms cannot send.
+@app.route("/api/symptoms", methods=["POST"])
+@csrf.exempt
+@login_required("patient")
+def api_add_symptom():
+
+    patient = PatientProfile.query.filter_by(user_id=g.user.id).first()
+
+    if not patient:
+        return jsonify({"error": "Patient profile not found."}), 404
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Please send the symptom details as JSON."}), 400
+
+    description = str(data.get("description") or "").strip()
+
+    if not description:
+        return jsonify({"error": "Please enter a symptom description."}), 400
+
+    try:
+        severity = int(str(data.get("severity")))
+    except ValueError:
+        return jsonify({"error": "Severity must be a whole number from 1 to 10."}), 400
+
+    if severity < 1 or severity > 10:
+        return jsonify({"error": "Severity must be between 1 and 10."}), 400
+
+    try:
+        timestamp = datetime.fromisoformat(str(data.get("timestamp")))
+    except ValueError:
+        return jsonify({"error": "Please enter a valid date and time."}), 400
+
+    if timestamp.tzinfo is not None:
+        return jsonify({"error": "Please send the date and time without a timezone."}), 400
+
+    if timestamp > datetime.now() + timedelta(minutes=5):
+        return jsonify({"error": "Date and time cannot be in the future."}), 400
+
+    symptom = SymptomLog(
+        patient_id=patient.id,
+        description=description,
+        severity=severity,
+        timestamp=timestamp
+    )
+
+    db.session.add(symptom)
+    db.session.commit()
+
+    return jsonify({"message": "Symptom recorded successfully!", "id": symptom.id}), 201
+
+
+# API: get all symptom logs for a patient, oldest first
+@app.route("/api/patients/<int:patient_id>/symptoms")
+@login_required("patient", "doctor")
+def api_get_symptoms(patient_id):
+
+    allowed = False
+
+    # A patient can only see their own records
+    if g.user.role == "patient":
+        patient = PatientProfile.query.filter_by(user_id=g.user.id).first()
+
+        if patient and patient.id == patient_id:
+            allowed = True
+
+    # A doctor can see records of connected patients
+    elif g.user.role == "doctor":
+        doctor = DoctorProfile.query.filter_by(user_id=g.user.id).first()
+
+        if doctor:
+            connection = DoctorPatient.query.filter_by(
+                doctor_id=doctor.id,
+                patient_id=patient_id,
+                status="accepted"
+            ).first()
+
+            if connection:
+                allowed = True
+
+    if not allowed:
+        return jsonify({"error": "You do not have access to these records."}), 403
+
+    symptoms = SymptomLog.query.filter_by(
+        patient_id=patient_id
+    ).order_by(
+        SymptomLog.timestamp.asc(),
+        SymptomLog.id.asc()
+    ).all()
+
+    results = []
+
+    for symptom in symptoms:
+        results.append({
+            "id": symptom.id,
+            "patient_id": symptom.patient_id,
+            "description": symptom.description,
+            "severity": symptom.severity,
+            "timestamp": symptom.timestamp.isoformat()
+        })
+
+    return jsonify({"patient_id": patient_id, "symptoms": results})
+
+
 # Doctor dashboard
 
 @app.route("/doctor-dashboard")
+@login_required("doctor")
 def doctor_dashboard():
-    # Check login
-    if "user_id" not in session or session.get("role") != "doctor":
-        return redirect("/login")
-
     # Get logged-in doctor
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     doctor = DoctorProfile.query.filter_by(user_id=user.id).first()
 
@@ -441,15 +610,9 @@ def doctor_dashboard():
 
 
 @app.route("/respond-request/<int:request_id>", methods=["POST"])
+@login_required("doctor")
 def respond_request(request_id):
-    if "user_id" not in session or session.get("role") != "doctor":
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     doctor = DoctorProfile.query.filter_by(user_id=user.id).first()
 
@@ -493,16 +656,9 @@ def respond_request(request_id):
 
 
 @app.route("/patient-details/<int:patient_id>")
+@login_required("doctor")
 def patient_details(patient_id):
-
-    if "user_id" not in session or session.get("role") != "doctor":
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     doctor = DoctorProfile.query.filter_by(user_id=user.id).first()
 
@@ -557,16 +713,9 @@ def patient_details(patient_id):
 
 # Save doctor's clinical note
 @app.route("/save-doctor-note/<int:patient_id>", methods=["POST"])
+@login_required("doctor")
 def save_doctor_note(patient_id):
-
-    if "user_id" not in session or session.get("role") != "doctor":
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     doctor = DoctorProfile.query.filter_by(user_id=user.id).first()
 
@@ -612,16 +761,9 @@ def save_doctor_note(patient_id):
 # Patient: search for doctors
 
 @app.route("/find-doctors")
+@login_required("patient")
 def find_doctors():
-
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user or not user.is_active:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     patient = PatientProfile.query.filter_by(user_id=user.id).first()
 
@@ -677,16 +819,9 @@ def find_doctors():
     )
 # Patient: send a connection request
 @app.route("/request-doctor/<int:doctor_id>", methods=["POST"])
+@login_required("patient")
 def request_doctor(doctor_id):
-
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     patient = PatientProfile.query.filter_by(user_id=user.id).first()
     doctor = db.session.get(DoctorProfile, doctor_id)
@@ -737,16 +872,9 @@ def request_doctor(doctor_id):
 
 # Patient: view connection statuses
 @app.route("/my-connections")
+@login_required("patient")
 def my_connections():
-
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     patient = PatientProfile.query.filter_by(user_id=user.id).first()
 
@@ -789,16 +917,9 @@ def my_connections():
 
 # Patient: revoke an accepted connection
 @app.route("/revoke-connection/<int:connection_id>", methods=["POST"])
+@login_required("patient")
 def revoke_connection(connection_id):
-
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect("/login")
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user:
-        session.clear()
-        return redirect("/login")
+    user = g.user
 
     patient = PatientProfile.query.filter_by(user_id=user.id).first()
 
@@ -826,16 +947,9 @@ def revoke_connection(connection_id):
 
 # Admin Dashboard
 @app.route("/admin-dashboard")
+@login_required("admin")
 def admin_dashboard():
-
-    if "user_id" not in session or session.get("role") != "admin":
-        return redirect("/login")
-
-    admin = db.session.get(User, session["user_id"])
-
-    if not admin or not admin.is_active:
-        session.clear()
-        return redirect("/login")
+    admin = g.user
 
     # Dashboard statistics
     total_users = User.query.count()
@@ -913,10 +1027,8 @@ def admin_dashboard():
 
 # Verify or reject a doctor
 @app.route("/admin/doctor/<int:doctor_id>/<action>", methods=["POST"])
+@login_required("admin")
 def admin_doctor_action(doctor_id, action):
-
-    if "user_id" not in session or session.get("role") != "admin":
-        return redirect("/login")
 
     doctor = db.session.get(DoctorProfile, doctor_id)
 
@@ -945,10 +1057,8 @@ def admin_doctor_action(doctor_id, action):
 
 # Activate or deactivate user accounts
 @app.route("/admin/user/<int:user_id>/<action>", methods=["POST"])
+@login_required("admin")
 def admin_user_action(user_id, action):
-
-    if "user_id" not in session or session.get("role") != "admin":
-        return redirect("/login")
 
     target_user = db.session.get(User, user_id)
 

@@ -19,9 +19,18 @@
                 <a href="#contact">Contact</a>
             </div>
 
+            <!-- Show a dashboard link if the user is already signed in -->
+            {% set dashboards = {"patient": "patient_dashboard", "doctor": "doctor_dashboard", "admin": "admin_dashboard"} %}
+            {% set signed_in_role = session.get("role") %}
+
             <div class="nav-buttons">
-                <a href="{{ url_for('login') }}" class="login">Log in</a>
-                <a href="{{ url_for('register') }}" class="signup">Get Started</a>
+                {% if signed_in_role in dashboards %}
+                    <a href="{{ url_for('logout') }}" class="login">Sign out</a>
+                    <a href="{{ url_for(dashboards[signed_in_role]) }}" class="signup">My dashboard</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="login">Log in</a>
+                    <a href="{{ url_for('register') }}" class="signup">Get Started</a>
+                {% endif %}
             </div>
         </nav>
     </header>
@@ -42,7 +51,11 @@
                 </p>
 
                 <div class="hero-buttons">
-                    <a href="{{ url_for('register') }}" class="primary-btn">Get Started</a>
+                    {% if signed_in_role in dashboards %}
+                        <a href="{{ url_for(dashboards[signed_in_role]) }}" class="primary-btn">Go to my dashboard</a>
+                    {% else %}
+                        <a href="{{ url_for('register') }}" class="primary-btn">Get Started</a>
+                    {% endif %}
                     <a href="#about" class="secondary-btn">Learn More</a>
                 </div>
             </div>
@@ -51,6 +64,8 @@
                 <img
                     src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=900"
                     alt="Doctor talking with a patient"
+                    width="900"
+                    height="600"
                 >
             </div>
         </section>
@@ -111,7 +126,11 @@
             <p class="eyebrow">TAKE THE FIRST STEP</p>
             <h2>Your health deserves attention.</h2>
             <p>Start keeping track of what matters.</p>
-            <a href="{{ url_for('register') }}" class="primary-btn">Join CareBridge</a>
+            {% if signed_in_role in dashboards %}
+                <a href="{{ url_for(dashboards[signed_in_role]) }}" class="primary-btn">Open my dashboard</a>
+            {% else %}
+                <a href="{{ url_for('register') }}" class="primary-btn">Join CareBridge</a>
+            {% endif %}
         </section>
     </main>
 

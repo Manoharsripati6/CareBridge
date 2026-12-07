@@ -1,0 +1,38 @@
+<!-- SIDEBAR (doctor pages) -->
+<!-- Set "active" before including: dashboard or patients -->
+<aside class="sidebar" aria-label="Main menu">
+
+    <a href="{{ url_for('index') }}" class="logo">
+        <span class="logo-icon">C</span>
+        CareBridge
+    </a>
+
+    <p class="side-label">Workspace</p>
+
+    <a href="{{ url_for('doctor_dashboard') }}#overview" class="side-link {{ 'active' if active == 'dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('doctor_dashboard') }}#requests" class="side-link">
+        Connection requests
+        {% if pending_requests %}
+            <span class="side-count">{{ pending_requests }}</span>
+        {% endif %}
+    </a>
+    <a href="{{ url_for('doctor_dashboard') }}#patients" class="side-link {{ 'active' if active == 'patients' }}">My patients</a>
+    <a href="{{ url_for('doctor_dashboard') }}#activity" class="side-link">Recent activity</a>
+
+    <div class="sidebar-bottom">
+
+        <div class="side-user">
+            <span class="avatar">{{ user.name[0]|upper if user and user.name else "D" }}</span>
+            <div>
+                <strong>Dr. {{ user.name if user else "Doctor" }}</strong>
+                <small>{{ doctor.specialization if doctor and doctor.specialization else "Doctor" }}</small>
+            </div>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="side-link logout">Sign out</a>
+
+    </div>
+
+</aside>
+
+<div class="sidebar-overlay" data-menu-close></div>

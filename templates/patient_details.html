@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,54 +5,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Patient Details | CareBridge</title>
+    <title>{{ patient_user.name }} | CareBridge</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/details.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+
+    <!-- Chart.js pinned to one version, so browsers can cache it for a year -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3"></script>
 </head>
 
 <body>
 
-    <header class="details-nav">
-
-        <a href="/" class="logo">CareBridge</a>
-
-        <a href="{{ url_for('doctor_dashboard') }}" class="back-link">
-            Back to dashboard
-        </a>
-
-    </header>
+    {% set active = "patients" %}
+    {% include "partials/doctor_sidebar.html" %}
 
 
-    <main class="details-container">
+    <main class="main">
+    <div class="page">
+
+        <a href="{{ url_for('doctor_dashboard') }}#patients" class="back-link">&larr; Back to my patients</a>
+
 
         <!-- Page Heading -->
-        <section class="page-heading">
+        <header class="topbar">
 
-            <p class="eyebrow">PATIENT RECORD</p>
+            <button class="menu-button" type="button" data-menu-open aria-label="Open menu">&#9776;</button>
 
-            <h1>Patient details</h1>
+            <div class="topbar-text">
+                <p class="eyebrow">Patient record</p>
+                <h1>Patient details</h1>
+                <p class="muted">Review patient-reported symptoms and add your clinical notes.</p>
+            </div>
 
-            <p>Review patient-reported symptoms and historical records.</p>
+        </header>
 
-        </section>
+
+        {% include "partials/flash.html" %}
 
 
         <!-- Patient Profile -->
-        <section class="patient-profile">
+        <section class="panel profile-card">
 
-            <div class="patient-avatar">
-                {{ patient_user.name[0]|upper }}
-            </div>
+            <span class="avatar large">{{ patient_user.name[0]|upper }}</span>
 
             <div>
-
                 <h2>{{ patient_user.name }}</h2>
-
-                <p>Patient ID: CB{{ "%04d"|format(patient.id) }}</p>
-
-                <span class="connected">Connected patient</span>
-
+                <p class="muted">{{ patient_user.email }} · Patient ID CB{{ "%04d"|format(patient.id) }}</p>
             </div>
+
+            <span class="badge accepted">Connected patient</span>
 
         </section>
 
@@ -61,77 +60,127 @@
         <!-- Calculate Summary -->
         {% set total_entries = symptoms|length %}
 
-        {% set ns = namespace(total_severity=0) %}
+        {% set ns = namespace(total_severity=0, highest=0) %}
 
         {% for symptom in symptoms %}
             {% set ns.total_severity = ns.total_severity + symptom.severity %}
+            {% if symptom.severity > ns.highest %}
+                {% set ns.highest = symptom.severity %}
+            {% endif %}
         {% endfor %}
 
 
         <!-- Summary Cards -->
-        <section class="summary-grid">
+        <section class="stats-grid">
 
-            <article class="summary-card">
-
-                <p>Total symptom entries</p>
-
-                <h2>{{ total_entries }}</h2>
-
+            <article class="stat-card">
+                <p class="stat-label">Total entries</p>
+                <p class="stat-value">{{ total_entries }}</p>
+                <p class="stat-note">All time</p>
             </article>
 
 
-            <article class="summary-card">
-
-                <p>Average severity</p>
-
-                <h2>
+            <article class="stat-card">
+                <p class="stat-label">Average severity</p>
+                <p class="stat-value">
                     {% if total_entries > 0 %}
-                        {{ "%.1f"|format(ns.total_severity / total_entries) }} / 10
-                    {% else %}
-                        0 / 10
-                    {% endif %}
-                </h2>
-
-            </article>
-
-
-            <article class="summary-card">
-
-                <p>Last recorded</p>
-
-                <h2>
-                    {% if symptoms %}
-                        {{ symptoms[-1].timestamp.strftime('%d %b %Y') }}
+                        {{ "%.1f"|format(ns.total_severity / total_entries) }} <small>/ 10</small>
                     {% else %}
                         --
                     {% endif %}
-                </h2>
+                </p>
+                <p class="stat-note">All time</p>
+            </article>
 
+
+            <article class="stat-card">
+                <p class="stat-label">Highest severity</p>
+                <p class="stat-value {{ 'text-red' if ns.highest >= 7 }}">
+                    {% if total_entries > 0 %}
+                        {{ ns.highest }} <small>/ 10</small>
+                    {% else %}
+                        --
+                    {% endif %}
+                </p>
+                <p class="stat-note">All time</p>
+            </article>
+
+
+            <article class="stat-card">
+                <p class="stat-label">Last recorded</p>
+                <p class="stat-value">
+                    {% if symptoms %}
+                        {{ symptoms[-1].timestamp.strftime('%d %b') }}
+                    {% else %}
+                        --
+                    {% endif %}
+                </p>
+                <p class="stat-note">
+                    {% if symptoms %}
+                        {{ symptoms[-1].timestamp.strftime('%Y, %I:%M %p') }}
+                    {% else %}
+                        No entries yet
+                    {% endif %}
+                </p>
             </article>
 
         </section>
 
 
+        <!-- Severity Chart -->
+        {% if symptoms %}
+        <section class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">Trend</p>
+                    <h2>Severity over time</h2>
+                    <p>Every entry this patient has logged.</p>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <canvas id="detailsChart" aria-label="Line chart of symptom severity over time"></canvas>
+            </div>
+
+        </section>
+        {% endif %}
+
+
         <!-- Symptom History -->
-        <section class="details-panel">
+        <section class="panel">
 
-            <p class="eyebrow">SYMPTOM HISTORY</p>
+            <div class="panel-heading">
 
-            <h2>Patient-reported entries</h2>
+                <div>
+                    <p class="eyebrow">Symptom history</p>
+                    <h2>Patient-reported entries</h2>
+                    <p>Newest first.</p>
+                </div>
+
+                {% if symptoms %}
+                    <input
+                        type="search"
+                        class="search-input"
+                        placeholder="Search entries..."
+                        aria-label="Search entries"
+                        data-table-search="symptomTable">
+                {% endif %}
+
+            </div>
+
 
             <div class="table-wrapper">
 
-                <table>
+                <table id="symptomTable">
 
                     <thead>
-
                         <tr>
                             <th>Symptom description</th>
                             <th>Severity</th>
                             <th>Date</th>
                             <th>Time</th>
                         </tr>
-
                     </thead>
 
 
@@ -139,60 +188,42 @@
 
                         {% for symptom in symptoms|reverse %}
 
-                        <tr>
+                        <tr data-row
+                            data-time="{{ symptom.timestamp.strftime('%d %b') }}"
+                            data-severity="{{ symptom.severity }}">
+
+                            <td><strong>{{ symptom.description }}</strong></td>
 
                             <td>
-                                {{ symptom.description }}
-                            </td>
-
-
-                            <td>
-
                                 {% if symptom.severity <= 3 %}
-
-                                    <span class="severity low">
-                                        {{ symptom.severity }} / 10
-                                    </span>
-
+                                    <span class="severity low">{{ symptom.severity }} / 10</span>
                                 {% elif symptom.severity <= 6 %}
-
-                                    <span class="severity medium">
-                                        {{ symptom.severity }} / 10
-                                    </span>
-
+                                    <span class="severity medium">{{ symptom.severity }} / 10</span>
                                 {% else %}
-
-                                    <span class="severity high">
-                                        {{ symptom.severity }} / 10
-                                    </span>
-
+                                    <span class="severity high">{{ symptom.severity }} / 10</span>
                                 {% endif %}
-
                             </td>
 
+                            <td>{{ symptom.timestamp.strftime('%d %b %Y') }}</td>
 
-                            <td>
-                                {{ symptom.timestamp.strftime('%d %b %Y') }}
-                            </td>
-
-
-                            <td>
-                                {{ symptom.timestamp.strftime('%I:%M %p') }}
-                            </td>
+                            <td>{{ symptom.timestamp.strftime('%I:%M %p') }}</td>
 
                         </tr>
 
                         {% else %}
 
                         <tr>
-
                             <td colspan="4" class="empty-state">
-                                No symptom records available.
+                                <strong>No symptom records yet</strong>
+                                Entries will appear here when the patient logs them.
                             </td>
-
                         </tr>
 
                         {% endfor %}
+
+                        <tr id="symptomTableNoResults" hidden>
+                            <td colspan="4" class="empty-state">No entries match your search.</td>
+                        </tr>
 
                     </tbody>
 
@@ -203,67 +234,130 @@
         </section>
 
 
-        
         <!-- Doctor's Notes -->
-        <section class="details-panel notes-panel">
+        <section class="panel" id="notes">
 
-            <p class="eyebrow">CLINICAL OBSERVATIONS</p>
-
-            <h2>Doctor's notes</h2>
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">Clinical observations</p>
+                    <h2>Doctor's notes</h2>
+                    <p>Only you can see your notes. They are kept separate from the patient's entries.</p>
+                </div>
+            </div>
 
             <form action="{{ url_for('save_doctor_note', patient_id=patient.id) }}"
                 method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                <textarea
-                    name="note"
-                    placeholder="Add a clinical observation or follow-up note..."
-                    maxlength="5000"
-                    required></textarea>
+                <div class="form-group">
+                    <label for="note">New note</label>
 
-                <button type="submit" class="primary-btn">
+                    <textarea
+                        id="note"
+                        name="note"
+                        placeholder="Add a clinical observation or follow-up note..."
+                        maxlength="5000"
+                        required></textarea>
+
+                    <div class="field-hint">
+                        <span>Saved with today's date and time.</span>
+                        <span><span id="noteCount">0</span> / 5000</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
                     Save note
                 </button>
 
             </form>
 
-            <p class="disclaimer">
-                Notes are separate from patient-reported symptom entries.
-            </p>
 
-            <div class="notes-history">
+            <h3 class="label notes-title">Previous notes ({{ notes|length }})</h3>
 
-                <h3>Previous notes</h3>
+            {% for note in notes %}
 
-                {% for note in notes %}
+                <div class="note-card">
+                    <p>{{ note.note }}</p>
+                    <span class="note-date">{{ note.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                </div>
 
-                    <div class="note-card">
+            {% else %}
 
-                        <p>{{ note.note }}</p>
+                <p class="muted">No clinical notes have been added yet.</p>
 
-                        <span class="note-date">
-                            {{ note.created_at.strftime('%d %b %Y, %I:%M %p') }}
-                        </span>
-
-                    </div>
-
-                {% else %}
-
-                    <p class="empty-state">
-                        No clinical notes have been added yet.
-                    </p>
-
-                {% endfor %}
-
-            </div>
+            {% endfor %}
 
         </section>
 
 
-        <footer>
+        <footer class="footer">
             CareBridge · Confidential patient information
         </footer>
 
+    </div>
     </main>
+
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+    <script>
+
+        // Count characters in the note box
+        const noteBox = document.getElementById("note");
+        const noteCount = document.getElementById("noteCount");
+
+        noteBox.addEventListener("input", function () {
+            noteCount.textContent = noteBox.value.length;
+        });
+
+
+        // Draw the severity chart from the table rows (oldest first)
+        const chartCanvas = document.getElementById("detailsChart");
+
+        if (chartCanvas && window.Chart) {
+
+            const rows = Array.from(document.querySelectorAll("#symptomTable tr[data-severity]")).reverse();
+
+            const labels = rows.map(function (row) {
+                return row.dataset.time;
+            });
+
+            const values = rows.map(function (row) {
+                return Number(row.dataset.severity);
+            });
+
+            new Chart(chartCanvas, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Severity",
+                        data: values,
+                        borderColor: "#24483D",
+                        backgroundColor: "rgba(36, 72, 61, 0.08)",
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.3,
+                        cubicInterpolationMode: "monotone",
+                        pointRadius: 3,
+                        pointBackgroundColor: "#24483D"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { min: 0, max: 10, ticks: { stepSize: 2 }, grid: { color: "#EDF0EA" } },
+                        x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+    </script>
 
 </body>
 </html>

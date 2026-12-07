@@ -1,302 +1,350 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CareBridge Admin</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5f3ed;
-            color: #26352e;
-        }
-
-        header {
-            background: #244b3b;
-            color: white;
-            padding: 22px 6%;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        header a {
-            color: white;
-            text-decoration: none;
-        }
-
-        main {
-            width: 90%;
-            max-width: 1150px;
-            margin: 30px auto;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 15px;
-            margin: 25px 0;
-        }
-
-        .stat, section {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid #e5e5dc;
-        }
-
-        .stat p {
-            color: #68756d;
-        }
-
-        .stat strong {
-            font-size: 28px;
-        }
-
-        section {
-            margin-bottom: 25px;
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 600px;
-        }
-
-        th, td {
-            padding: 13px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
-        }
-
-        button {
-            padding: 8px 12px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .approve {
-            background: #dcefe2;
-            color: #24583b;
-        }
-
-        .remove {
-            background: #f7e5df;
-            color: #8a3e2c;
-        }
-
-        .flash {
-            padding: 12px;
-            background: #e8f1e8;
-            border-radius: 8px;
-            margin-bottom: 12px;
-        }
-
-        @media(max-width: 600px) {
-            main {
-                width: 95%;
-            }
-        }
-    </style>
+    <title>Admin Dashboard | CareBridge</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 
 <body>
 
-<header>
-    <h2>CareBridge Admin</h2>
-    <a href="{{ url_for('logout') }}">Logout</a>
-</header>
+<!-- SIDEBAR -->
+<aside class="sidebar" aria-label="Main menu">
 
-<main>
+    <a href="{{ url_for('index') }}" class="logo">
+        <span class="logo-icon">C</span>
+        CareBridge
+    </a>
 
-    <h2>Welcome, {{ admin.name }}</h2>
-    <p>Manage users and doctor verification.</p>
+    <p class="side-label">Administration</p>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <div class="flash">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
+    <a href="#overview" class="side-link active">Overview</a>
+    <a href="#verification" class="side-link">
+        Doctor verification
+        {% if pending_doctors %}
+            <span class="side-count">{{ pending_doctors|length }}</span>
+        {% endif %}
+    </a>
+    <a href="#users" class="side-link">User management</a>
+    <a href="#connections" class="side-link">Connections</a>
 
-    <!-- Dashboard Statistics -->
-    <div class="stats">
+    <div class="sidebar-bottom">
 
-        <div class="stat">
-            <p>Total Users</p>
-            <strong>{{ total_users }}</strong>
+        <div class="side-user">
+            <span class="avatar">{{ admin.name[0]|upper if admin.name else "A" }}</span>
+            <div>
+                <strong>{{ admin.name }}</strong>
+                <small>Administrator</small>
+            </div>
         </div>
 
-        <div class="stat">
-            <p>Patients</p>
-            <strong>{{ total_patients }}</strong>
-        </div>
-
-        <div class="stat">
-            <p>Doctors</p>
-            <strong>{{ total_doctors }}</strong>
-        </div>
-
-        <div class="stat">
-            <p>Active Users</p>
-            <strong>{{ active_users }}</strong>
-        </div>
+        <a href="{{ url_for('logout') }}" class="side-link logout">Sign out</a>
 
     </div>
 
+</aside>
+
+<div class="sidebar-overlay" data-menu-close></div>
+
+
+<main class="main">
+<div class="page">
+
+    <!-- HEADER -->
+    <header class="topbar" id="overview">
+
+        <button class="menu-button" type="button" data-menu-open aria-label="Open menu">&#9776;</button>
+
+        <div class="topbar-text">
+            <p class="eyebrow">Admin workspace</p>
+            <h1>Welcome, {{ admin.name }}</h1>
+            <p class="muted">Manage user accounts and doctor verification.</p>
+        </div>
+
+    </header>
+
+
+    {% include "partials/flash.html" %}
+
+
+    <!-- Dashboard Statistics -->
+    <section class="stats-grid">
+
+        <article class="stat-card">
+            <p class="stat-label">Total users</p>
+            <p class="stat-value">{{ total_users }}</p>
+            <p class="stat-note">Including administrators</p>
+        </article>
+
+        <article class="stat-card">
+            <p class="stat-label">Patients</p>
+            <p class="stat-value">{{ total_patients }}</p>
+            <p class="stat-note">Registered patients</p>
+        </article>
+
+        <article class="stat-card">
+            <p class="stat-label">Doctors</p>
+            <p class="stat-value">{{ total_doctors }}</p>
+            <p class="stat-note">
+                {% if pending_doctors %}
+                    <a href="#verification">{{ pending_doctors|length }} waiting for verification</a>
+                {% else %}
+                    All verified
+                {% endif %}
+            </p>
+        </article>
+
+        <article class="stat-card">
+            <p class="stat-label">Active users</p>
+            <p class="stat-value">{{ active_users }}</p>
+            <p class="stat-note">{{ total_users - active_users }} deactivated</p>
+        </article>
+
+    </section>
+
 
     <!-- Doctor Verification -->
-    <section>
+    <section class="panel" id="verification">
 
-        <h3>Doctor Verification</h3>
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">Doctor verification</p>
+                <h2>Waiting for review</h2>
+                <p>Check each license number before verifying. Only verified doctors appear in patient search.</p>
+            </div>
+        </div>
 
-        {% if pending_doctors %}
-
-        <table>
-            <tr>
-                <th>Doctor ID</th>
-                <th>Specialization</th>
-                <th>License</th>
-                <th>Action</th>
-            </tr>
+        <div class="card-list">
 
             {% for doctor in pending_doctors %}
 
-            <tr>
-                <td>{{ doctor.user_id }}</td>
-                <td>{{ doctor.specialization }}</td>
-                <td>{{ doctor.license_number }}</td>
+            <div class="list-card">
 
-                <td>
+                <div>
+                    <div class="person">
+                        <span class="avatar">{{ doctor.user.name[0]|upper if doctor.user else "D" }}</span>
+                        <div>
+                            <strong>Dr. {{ doctor.user.name if doctor.user else "Unknown" }}</strong>
+                            <small>{{ doctor.user.email if doctor.user else "" }}</small>
+                        </div>
+                    </div>
+
+                    <div class="list-card-meta">
+                        <span>Specialization: <strong>{{ doctor.specialization or "Not given" }}</strong></span>
+                        <span>License: <strong>{{ doctor.license_number or "Not given" }}</strong></span>
+                    </div>
+                </div>
+
+                <div class="list-card-actions">
                     <form method="POST"
                         action="{{ url_for('admin_doctor_action',
-                        doctor_id=doctor.id, action='verify') }}">
+                        doctor_id=doctor.id, action='verify') }}"
+                        data-confirm="Verify Dr. {{ doctor.user.name if doctor.user else '' }} (license {{ doctor.license_number }})?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                        <button class="approve" type="submit">
-                            Verify
+                        <button class="btn btn-primary btn-small" type="submit">
+                            Verify doctor
                         </button>
 
                     </form>
-                </td>
-            </tr>
+                </div>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+                <strong>No doctors waiting</strong>
+                New doctor sign-ups will appear here for review.
+            </div>
 
             {% endfor %}
 
-        </table>
-
-        {% else %}
-
-        <p>No doctors waiting for verification.</p>
-
-        {% endif %}
+        </div>
 
     </section>
 
 
     <!-- User Management -->
-    <section>
+    <section class="panel" id="users">
 
-        <h3>User Management</h3>
+        <div class="panel-heading">
 
-        <table>
-            <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
+            <div>
+                <p class="eyebrow">User management</p>
+                <h2>Recent users</h2>
+                <p>The 10 newest patient and doctor accounts.</p>
+            </div>
 
-            {% for account in recent_users %}
+            <input
+                type="search"
+                class="search-input"
+                placeholder="Search users..."
+                aria-label="Search users"
+                data-table-search="userTable">
 
-            <tr>
-                <td>{{ account.name }}</td>
-                <td>{{ account.email }}</td>
-                <td>{{ account.role }}</td>
+        </div>
 
-                <td>
-                    {{ "Active" if account.is_active else "Inactive" }}
-                </td>
+        <div class="table-wrapper">
 
-                <td>
+            <table id="userTable">
 
-                    {% if account.is_active %}
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Joined</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
 
-                    <form method="POST"
-                        action="{{ url_for('admin_user_action',
-                        user_id=account.id, action='deactivate') }}">
+                <tbody>
 
-                        <button class="remove" type="submit">
-                            Deactivate
-                        </button>
+                    {% for account in recent_users %}
 
-                    </form>
+                    <tr data-row>
+
+                        <td>
+                            <div class="person">
+                                <span class="avatar">{{ account.name[0]|upper }}</span>
+                                <div>
+                                    <strong>{{ account.name }}</strong>
+                                    <small>{{ account.email }}</small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td><span class="badge {{ account.role }}">{{ account.role }}</span></td>
+
+                        <td>{{ account.created_at.strftime('%d %b %Y') }}</td>
+
+                        <td>
+                            {% if account.is_active %}
+                                <span class="badge active">Active</span>
+                            {% else %}
+                                <span class="badge inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            {% if account.is_active %}
+
+                            <form method="POST"
+                                action="{{ url_for('admin_user_action',
+                                user_id=account.id, action='deactivate') }}"
+                                data-confirm="Deactivate {{ account.name }}? They will not be able to sign in.">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <button class="btn btn-danger btn-small" type="submit">
+                                    Deactivate
+                                </button>
+
+                            </form>
+
+                            {% else %}
+
+                            <form method="POST"
+                                action="{{ url_for('admin_user_action',
+                                user_id=account.id, action='activate') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <button class="btn btn-soft btn-small" type="submit">
+                                    Activate
+                                </button>
+
+                            </form>
+
+                            {% endif %}
+
+                        </td>
+                    </tr>
 
                     {% else %}
 
-                    <form method="POST"
-                        action="{{ url_for('admin_user_action',
-                        user_id=account.id, action='activate') }}">
+                    <tr>
+                        <td colspan="5" class="empty-state">No users yet.</td>
+                    </tr>
 
-                        <button class="approve" type="submit">
-                            Activate
-                        </button>
+                    {% endfor %}
 
-                    </form>
+                    <tr id="userTableNoResults" hidden>
+                        <td colspan="5" class="empty-state">No users match your search.</td>
+                    </tr>
 
-                    {% endif %}
+                </tbody>
 
-                </td>
-            </tr>
+            </table>
 
-            {% endfor %}
-
-        </table>
+        </div>
 
     </section>
 
 
     <!-- Doctor Patient Connections -->
-    <section>
+    <section class="panel" id="connections">
 
-        <h3>Doctor-Patient Connections</h3>
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">Connections</p>
+                <h2>Doctor-patient connections</h2>
+                <p>The 15 most recent requests.</p>
+            </div>
+        </div>
 
-        <table>
-            <tr>
-                <th>Patient</th>
-                <th>Doctor</th>
-                <th>Status</th>
-                <th>Requested Date</th>
-            </tr>
+        <div class="table-wrapper">
 
-            {% for item in connections %}
+            <table>
 
-            <tr>
-                <td>{{ item.patient_name }}</td>
-                <td>{{ item.doctor_name }}</td>
-                <td>{{ item.connection.status }}</td>
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Status</th>
+                        <th>Requested</th>
+                    </tr>
+                </thead>
 
-                <td>
-                    {{ item.connection.requested_at.strftime('%d %b %Y') }}
-                </td>
-            </tr>
+                <tbody>
 
-            {% endfor %}
+                    {% for item in connections %}
 
-        </table>
+                    <tr>
+                        <td><strong>{{ item.patient_name }}</strong></td>
+                        <td>Dr. {{ item.doctor_name }}</td>
+                        <td><span class="badge {{ item.connection.status }}">{{ item.connection.status }}</span></td>
+                        <td>{{ item.connection.requested_at.strftime('%d %b %Y') }}</td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="4" class="empty-state">No connections yet.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="table-note">Admin access does not include patient symptom descriptions or clinical notes.</p>
 
     </section>
 
-    <p>Admin access does not include patient symptom descriptions or clinical notes.</p>
 
+    <footer class="footer">
+        CareBridge · Administration
+    </footer>
+
+</div>
 </main>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 
 </body>
 </html>

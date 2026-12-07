@@ -1,0 +1,13 @@
+<!-- Flash messages from the server -->
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <div class="flash-list">
+        {% for message in messages %}
+        <div class="flash {{ 'success' if 'success' in message|lower else 'info' }}" role="status">
+            <span>{{ message }}</span>
+            <button type="button" class="flash-close" aria-label="Dismiss message">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endwith %}

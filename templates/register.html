@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,8 +9,8 @@
 <body>
 
     <nav class="auth-nav">
-        <a href="/" class="logo">CareBridge</a>
-        <a href="/" class="back-link">Back to home</a>
+        <a href="{{ url_for('index') }}" class="logo">CareBridge</a>
+        <a href="{{ url_for('index') }}" class="back-link">&larr; Back to home</a>
     </nav>
 
     <main class="register-container">
@@ -30,83 +29,167 @@
             <!-- Flash messages -->
             {% with messages = get_flashed_messages() %}
                 {% for message in messages %}
-                    <p class="alert">{{ message }}</p>
+                    <div class="flash {{ 'success' if 'success' in message|lower else 'error' }}" role="alert">{{ message }}</div>
                 {% endfor %}
             {% endwith %}
 
-            <form action="/register" method="POST">
+            <form action="{{ url_for('register') }}" method="POST" id="registerForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <!-- Role choice -->
+                <span class="label">I am registering as</span>
+                <div class="role-options">
+
+                    <label class="role-option">
+                        <input type="radio" name="role" value="patient" required checked>
+                        <span>
+                            <strong>Patient</strong>
+                            <small>Track my symptoms and share them with my doctor</small>
+                        </span>
+                    </label>
+
+                    <label class="role-option">
+                        <input type="radio" name="role" value="doctor" required>
+                        <span>
+                            <strong>Doctor</strong>
+                            <small>Review records from patients who connect with me</small>
+                        </span>
+                    </label>
+
+                </div>
 
                 <label for="name">Full name</label>
                 <input type="text" id="name" name="name"
-                       placeholder="Enter your full name" required>
+                       placeholder="Enter your full name"
+                       autocomplete="name" required>
 
                 <label for="email">Email address</label>
                 <input type="email" id="email" name="email"
-                       placeholder="you@example.com" required>
+                       placeholder="you@example.com"
+                       autocomplete="email" required>
 
-                <label for="phone">Phone number</label>
+                <label for="phone">Phone number <span class="optional">(optional)</span></label>
                 <input type="tel" id="phone" name="phone"
-                       placeholder="Enter your phone number">
-
-                <label for="role">I am registering as</label>
-                <select id="role" name="role" required>
-                    <option value="">Select your role</option>
-                    <option value="patient">Patient</option>
-                    <option value="doctor">Doctor</option>
-                </select>
+                       placeholder="Enter your phone number"
+                       maxlength="15" autocomplete="tel">
 
                 <!-- Doctor fields -->
-                <div id="doctor-fields" hidden>
+                <div id="doctor-fields" class="doctor-fields" hidden>
 
                     <label for="specialization">Specialization</label>
                     <input type="text" id="specialization"
                            name="specialization"
                            placeholder="e.g. Cardiologist">
 
-                    <label for="license_number">Medical License Number</label>
+                    <label for="license_number">Medical license number</label>
                     <input type="text" id="license_number"
                            name="license_number"
                            placeholder="Enter your license number">
 
+                    <p class="field-hint">An administrator checks your license before patients can find you.</p>
+
                 </div>
 
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password"
-                       placeholder="Create a password" minlength="8" required>
+                <div class="password-field">
+                    <input type="password" id="password" name="password"
+                           placeholder="At least 8 characters" minlength="8"
+                           autocomplete="new-password" required>
+                    <button type="button" class="toggle-password" data-toggle-password="password">Show</button>
+                </div>
 
                 <label for="confirm-password">Confirm password</label>
-                <input type="password" id="confirm-password"
-                       name="confirm_password"
-                       placeholder="Re-enter your password" required>
+                <div class="password-field">
+                    <input type="password" id="confirm-password"
+                           name="confirm_password"
+                           placeholder="Re-enter your password"
+                           autocomplete="new-password" required>
+                    <button type="button" class="toggle-password" data-toggle-password="confirm-password">Show</button>
+                </div>
+                <p class="field-hint" id="passwordHint"></p>
 
                 <button type="submit" class="auth-button">
-                    Create Account
+                    Create account
                 </button>
 
             </form>
 
             <p class="auth-footer">
                 Already have an account?
-                <a href="/login">Sign in</a>
+                <a href="{{ url_for('login') }}">Sign in</a>
             </p>
 
         </section>
 
     </main>
 
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
     <script>
-        const role = document.getElementById("role");
+        const roleInputs = document.querySelectorAll("input[name='role']");
         const doctorFields = document.getElementById("doctor-fields");
+        const specialization = document.getElementById("specialization");
+        const licenseNumber = document.getElementById("license_number");
 
-        role.addEventListener("change", function () {
+        // Show the doctor fields only for doctors, and make them required
+        function updateRole() {
+            const isDoctor = document.querySelector("input[name='role']:checked").value === "doctor";
 
-            if (role.value === "doctor") {
-                doctorFields.hidden = false;
-            } else {
-                doctorFields.hidden = true;
-            }
+            doctorFields.hidden = !isDoctor;
+            specialization.required = isDoctor;
+            licenseNumber.required = isDoctor;
+        }
 
+        roleInputs.forEach(function (input) {
+            input.addEventListener("change", updateRole);
         });
+
+        updateRole();
+
+
+        // Check that both passwords match before the form is sent
+        const password = document.getElementById("password");
+        const confirmPassword = document.getElementById("confirm-password");
+        const passwordHint = document.getElementById("passwordHint");
+
+        function checkPasswords() {
+            if (confirmPassword.value && confirmPassword.value !== password.value) {
+                confirmPassword.setCustomValidity("Passwords do not match.");
+                passwordHint.textContent = "Passwords do not match.";
+                passwordHint.className = "field-hint error";
+            } else {
+                confirmPassword.setCustomValidity("");
+                passwordHint.textContent = "";
+                passwordHint.className = "field-hint";
+            }
+        }
+
+        password.addEventListener("input", checkPasswords);
+        confirmPassword.addEventListener("input", checkPasswords);
+
+
+        // Remember what was typed (not passwords), so it is not lost if the server sends an error
+        const savedFields = ["name", "email", "phone", "specialization", "license_number"];
+        const registerForm = document.getElementById("registerForm");
+
+        registerForm.addEventListener("submit", function () {
+            savedFields.forEach(function (id) {
+                sessionStorage.setItem("register_" + id, document.getElementById(id).value);
+            });
+            sessionStorage.setItem("register_role", document.querySelector("input[name='role']:checked").value);
+        });
+
+        if (document.querySelector(".flash.error")) {
+            savedFields.forEach(function (id) {
+                document.getElementById(id).value = sessionStorage.getItem("register_" + id) || "";
+            });
+
+            const savedRole = sessionStorage.getItem("register_role");
+            if (savedRole) {
+                document.querySelector("input[name='role'][value='" + savedRole + "']").checked = true;
+                updateRole();
+            }
+        }
     </script>
 
 </body>

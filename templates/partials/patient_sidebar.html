@@ -1,0 +1,38 @@
+<!-- SIDEBAR (patient pages) -->
+<!-- Set "active" before including: dashboard, find_doctors or connections -->
+<aside class="sidebar" aria-label="Main menu">
+
+    <a href="{{ url_for('index') }}" class="logo">
+        <span class="logo-icon">C</span>
+        CareBridge
+    </a>
+
+    <p class="side-label">Workspace</p>
+
+    <a href="{{ url_for('patient_dashboard') }}#overview" class="side-link {{ 'active' if active == 'dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('patient_dashboard') }}#log" class="side-link">Log a symptom</a>
+    <a href="{{ url_for('patient_dashboard') }}#analytics" class="side-link">Severity trends</a>
+    <a href="{{ url_for('patient_dashboard') }}#history" class="side-link">Symptom history</a>
+
+    <p class="side-label">Care team</p>
+
+    <a href="{{ url_for('find_doctors') }}" class="side-link {{ 'active' if active == 'find_doctors' }}">Find doctors</a>
+    <a href="{{ url_for('my_connections') }}" class="side-link {{ 'active' if active == 'connections' }}">My connections</a>
+
+    <div class="sidebar-bottom">
+
+        <div class="side-user">
+            <span class="avatar">{{ user.name[0]|upper if user and user.name else "P" }}</span>
+            <div>
+                <strong>{{ user.name if user else "Patient" }}</strong>
+                <small>Patient</small>
+            </div>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="side-link logout">Sign out</a>
+
+    </div>
+
+</aside>
+
+<div class="sidebar-overlay" data-menu-close></div>

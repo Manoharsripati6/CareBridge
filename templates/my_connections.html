@@ -4,76 +4,130 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Connections | CareBridge</title>
-    <style>
-        :root {
-            --primary: #24483D;
-            --background: #F8F8F2;
-            --surface: #FFFFFF;
-            --text: #263B33;
-            --muted: #78847C;
-            --border: #E3E8E0;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0; padding: 35px 20px; background: var(--background);
-            color: var(--text); font-family: Arial, sans-serif;
-        }
-        .container { max-width: 900px; margin: auto; }
-        nav { display: flex; gap: 18px; margin-bottom: 25px; }
-        a { color: #557968; text-decoration: none; }
-        .card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 12px; padding: 20px; margin: 14px 0;
-            display: flex; justify-content: space-between; align-items: center; gap: 15px;
-        }
-        .muted { color: var(--muted); }
-        button {
-            border: 0; border-radius: 8px; padding: 11px 15px;
-            background: var(--primary); color: white; cursor: pointer;
-        }
-        .message { padding: 12px; background: #EAF0E9; border-radius: 8px; margin: 12px 0; }
-        @media (max-width: 600px) {
-            .card { flex-direction: column; align-items: flex-start; }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
-<div class="container">
-    <nav>
-        <a href="/patient-dashboard">Dashboard</a>
-        <a href="/find-doctors">Find doctors</a>
-        <a href="/logout">Logout</a>
-    </nav>
 
-    <h1>My doctor connections</h1>
-    <p class="muted">View requests and manage which doctors can access your records.</p>
+    {% set active = "connections" %}
+    {% include "partials/patient_sidebar.html" %}
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <div class="message">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
 
-    {% for item in connections %}
-        <article class="card">
-            <div>
-                <h3>Dr. {{ item.user.name }}</h3>
-                <p class="muted">{{ item.doctor.specialization }}</p>
-                <p>Status: <strong>{{ item.connection.status|capitalize }}</strong></p>
-                <p class="muted">Requested: {{ item.connection.requested_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+    <main class="main">
+    <div class="page">
+
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <button class="menu-button" type="button" data-menu-open aria-label="Open menu">&#9776;</button>
+
+            <div class="topbar-text">
+                <p class="eyebrow">Care team</p>
+                <h1>My doctor connections</h1>
+                <p class="muted">See your requests and choose which doctors can view your symptom records.</p>
             </div>
 
-            {% if item.connection.status == "accepted" %}
-                <form method="POST"
-                      action="{{ url_for('revoke_connection', connection_id=item.connection.id) }}"
-                      onsubmit="return confirm('Revoke this doctor’s access to your records?');">
-                    <button type="submit">Revoke access</button>
-                </form>
-            {% endif %}
-        </article>
-    {% else %}
-        <p class="muted">You have not sent any doctor connection requests yet.</p>
-    {% endfor %}
-</div>
+            <div class="topbar-actions">
+                <a href="{{ url_for('find_doctors') }}" class="btn btn-primary">+ Find a doctor</a>
+            </div>
+
+        </header>
+
+
+        {% include "partials/flash.html" %}
+
+
+        <!-- COUNT BY STATUS -->
+        {% if connections %}
+        <div class="summary-pills">
+            {% for status in ["accepted", "pending", "rejected", "revoked"] %}
+                {% set count = connections | selectattr("connection.status", "equalto", status) | list | length %}
+                {% if count %}
+                    <span class="badge {{ status }}">{{ count }} {{ status }}</span>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+
+        <!-- CONNECTION LIST -->
+        <section class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Doctors</h2>
+                    <p>Accepted doctors can see your full symptom history. You can revoke access at any time.</p>
+                </div>
+            </div>
+
+            <div class="card-list">
+
+                {% for item in connections %}
+
+                <article class="list-card">
+
+                    <div>
+                        <div class="person">
+                            <span class="avatar">{{ item.user.name[0]|upper }}</span>
+                            <div>
+                                <strong>Dr. {{ item.user.name }}</strong>
+                                <small>{{ item.doctor.specialization or "General practice" }}</small>
+                            </div>
+                        </div>
+
+                        <div class="list-card-meta">
+                            <span>Requested {{ item.connection.requested_at.strftime('%d %b %Y') }}</span>
+                            {% if item.connection.responded_at %}
+                                <span>Updated {{ item.connection.responded_at.strftime('%d %b %Y') }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="list-card-actions">
+
+                        <span class="badge {{ item.connection.status }}">{{ item.connection.status }}</span>
+
+                        {% if item.connection.status == "accepted" %}
+                            <form method="POST"
+                                  action="{{ url_for('revoke_connection', connection_id=item.connection.id) }}"
+                                  data-confirm="Revoke Dr. {{ item.user.name }}'s access to your records?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger btn-small">Revoke access</button>
+                            </form>
+                        {% elif item.connection.status in ["rejected", "revoked"] %}
+                            <form method="POST" action="{{ url_for('request_doctor', doctor_id=item.doctor.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-light btn-small">Request again</button>
+                            </form>
+                        {% endif %}
+
+                    </div>
+
+                </article>
+
+                {% else %}
+
+                <div class="empty-state">
+                    <strong>No connections yet</strong>
+                    Find a doctor and send a request to share your records.
+                    <br>
+                    <a href="{{ url_for('find_doctors') }}" class="btn btn-soft btn-small">Find a doctor</a>
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <footer class="footer">
+            CareBridge · Your health journey, connected.
+        </footer>
+
+    </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
 </body>
 </html>

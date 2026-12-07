@@ -4,105 +4,139 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Find Doctors | CareBridge</title>
-    <style>
-        :root {
-            --primary: #24483D;
-            --secondary: #557968;
-            --background: #F8F8F2;
-            --surface: #FFFFFF;
-            --text: #263B33;
-            --muted: #78847C;
-            --border: #E3E8E0;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 35px 20px;
-            background: var(--background);
-            color: var(--text);
-            font-family: Arial, sans-serif;
-        }
-        .container { max-width: 900px; margin: auto; }
-        .top-links { display: flex; gap: 18px; margin-bottom: 25px; }
-        a { color: var(--secondary); text-decoration: none; }
-        h1 { margin-bottom: 8px; }
-        .muted { color: var(--muted); }
-        .search-form { display: flex; gap: 10px; margin: 25px 0; }
-        input {
-            flex: 1; padding: 13px; border: 1px solid var(--border);
-            border-radius: 8px; font-size: 15px;
-        }
-        button {
-            border: 0; border-radius: 8px; padding: 12px 18px;
-            background: var(--primary); color: white; cursor: pointer;
-        }
-        .doctor-card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 12px; padding: 20px; margin-bottom: 14px;
-            display: flex; justify-content: space-between; align-items: center;
-            gap: 20px;
-        }
-        .doctor-card h3 { margin: 0 0 7px; }
-        .status { color: var(--muted); font-size: 14px; }
-        .message { padding: 12px; background: #EAF0E9; border-radius: 8px; margin: 12px 0; }
-        @media (max-width: 600px) {
-            .doctor-card, .search-form { flex-direction: column; align-items: stretch; }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
-<div class="container">
-    <nav class="top-links">
-        <a href="/patient-dashboard">Dashboard</a>
-        <a href="/my-connections">My connections</a>
-        <a href="/logout">Logout</a>
-    </nav>
 
-    <h1>Find a doctor</h1>
-    <p class="muted">Search registered doctors by name or specialization.</p>
+    {% set active = "find_doctors" %}
+    {% include "partials/patient_sidebar.html" %}
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <div class="message">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
 
-    <form class="search-form" method="GET" action="/find-doctors">
-        <input type="text" name="search" value="{{ search_text }}"
-               placeholder="Search by doctor name or specialization">
-        <button type="submit">Search</button>
-    </form>
+    <main class="main">
+    <div class="page">
 
-    {% for item in doctors %}
-        <article class="doctor-card">
-            <div>
-                <h3>Dr. {{ item.user.name }}</h3>
-                <p class="muted">{{ item.doctor.specialization }}</p>
-                {% if item.doctor.is_verified %}
-                    <p class="status">Verified doctor</p>
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <button class="menu-button" type="button" data-menu-open aria-label="Open menu">&#9776;</button>
+
+            <div class="topbar-text">
+                <p class="eyebrow">Care team</p>
+                <h1>Find a doctor</h1>
+                <p class="muted">Search verified doctors and ask them to connect, so they can see your symptom history.</p>
+            </div>
+
+            <div class="topbar-actions">
+                <a href="{{ url_for('my_connections') }}" class="btn btn-light">My connections</a>
+            </div>
+
+        </header>
+
+
+        {% include "partials/flash.html" %}
+
+
+        <!-- SEARCH -->
+        <form class="search-bar" method="GET" action="{{ url_for('find_doctors') }}" role="search">
+            <input
+                type="search"
+                class="input"
+                name="search"
+                value="{{ search_text }}"
+                placeholder="Search by doctor name or specialization (e.g. Cardiologist)"
+                aria-label="Search doctors">
+
+            <button type="submit" class="btn btn-primary">Search</button>
+
+            {% if search_text %}
+                <a href="{{ url_for('find_doctors') }}" class="btn btn-light">Clear</a>
+            {% endif %}
+        </form>
+
+
+        <p class="muted result-count">
+            {% if search_text %}
+                {{ doctors | length }} result{{ "" if doctors | length == 1 else "s" }} for "<strong>{{ search_text }}</strong>"
+            {% else %}
+                {{ doctors | length }} verified doctor{{ "" if doctors | length == 1 else "s" }} available
+            {% endif %}
+        </p>
+
+
+        <!-- DOCTOR CARDS -->
+        <section class="card-grid">
+
+            {% for item in doctors %}
+
+            <article class="doctor-card">
+
+                <div class="person">
+                    <span class="avatar">{{ item.user.name[0]|upper }}</span>
+                    <div>
+                        <strong>Dr. {{ item.user.name }}</strong>
+                        <small>{{ item.doctor.specialization or "General practice" }}</small>
+                    </div>
+                </div>
+
+                <div>
+                    {% if item.doctor.is_verified %}
+                        <span class="badge verified">&#10003; Verified</span>
+                    {% else %}
+                        <span class="badge pending">Verification pending</span>
+                    {% endif %}
+                </div>
+
+                <div class="doctor-card-footer">
+
+                    {% if item.connection %}
+                        <span class="badge {{ item.connection.status }}">{{ item.connection.status }}</span>
+                    {% else %}
+                        <span class="muted">Not connected</span>
+                    {% endif %}
+
+                    {% if not item.connection or item.connection.status in ["rejected", "revoked"] %}
+                        <form method="POST" action="{{ url_for('request_doctor', doctor_id=item.doctor.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-primary btn-small">
+                                {{ "Request again" if item.connection else "Send request" }}
+                            </button>
+                        </form>
+                    {% elif item.connection.status == "pending" %}
+                        <span class="muted">Waiting for reply</span>
+                    {% elif item.connection.status == "accepted" %}
+                        <a href="{{ url_for('my_connections') }}" class="btn btn-soft btn-small">Manage</a>
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+            {% else %}
+
+            <div class="panel empty-state full-row">
+                <strong>No doctors found</strong>
+                {% if search_text %}
+                    Try a different name or specialization.
+                    <br>
+                    <a href="{{ url_for('find_doctors') }}" class="btn btn-soft btn-small">Show all doctors</a>
                 {% else %}
-                    <p class="status">Verification pending</p>
-                {% endif %}
-                {% if item.connection %}
-                    <p class="status">Connection status: {{ item.connection.status|capitalize }}</p>
+                    There are no verified doctors yet. Please check back later.
                 {% endif %}
             </div>
 
-            <div>
-                {% if not item.connection or item.connection.status in ["rejected", "revoked"] %}
-                    <form method="POST" action="{{ url_for('request_doctor', doctor_id=item.doctor.id) }}">
-                        <button type="submit">Send request</button>
-                    </form>
-                {% elif item.connection.status == "pending" %}
-                    <span class="status">Request pending</span>
-                {% elif item.connection.status == "accepted" %}
-                    <span class="status">Connected</span>
-                {% endif %}
-            </div>
-        </article>
-    {% else %}
-        <p class="muted">No doctors found. Try another search.</p>
-    {% endfor %}
-</div>
+            {% endfor %}
+
+        </section>
+
+
+        <footer class="footer">
+            CareBridge · Your health journey, connected.
+        </footer>
+
+    </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
 </body>
 </html>

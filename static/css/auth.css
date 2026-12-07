@@ -85,22 +85,30 @@ a {
     margin-bottom: 20px;
 }
 
-.auth-note {
-    margin-top: 75px;
-    padding: 25px;
+.auth-points {
+    list-style: none;
+    margin-top: 40px;
+    padding: 22px 25px;
     background: var(--light);
     border-left: 3px solid var(--secondary);
+    border-radius: 0 8px 8px 0;
 }
 
-.auth-note span {
-    font-weight: 700;
+.auth-points li {
+    position: relative;
+    padding-left: 24px;
+    margin: 6px 0;
     color: var(--primary);
+    font-size: 14px;
+    font-weight: 500;
 }
 
-.auth-note p {
-    color: var(--muted);
-    font-size: 13px;
-    margin-top: 5px;
+.auth-points li::before {
+    content: "\2713";
+    position: absolute;
+    left: 0;
+    color: var(--secondary);
+    font-weight: 700;
 }
 
 .auth-card {
@@ -154,27 +162,145 @@ a {
     box-shadow: 0 0 0 3px rgba(85, 121, 104, 0.10);
 }
 
-.form-options {
+/* Messages */
+
+.flash {
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border: 1px solid;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.flash.success {
+    background: #EAF2EA;
+    border-color: #D3E5D6;
+    color: #3F6F4B;
+}
+
+.flash.error {
+    background: #FBEBEA;
+    border-color: #F0D2D0;
+    color: #A9443F;
+}
+
+.flash-close {
+    display: none;
+}
+
+
+/* Password with show/hide button */
+
+.password-field {
+    position: relative;
+}
+
+.auth-card .password-field input {
+    padding-right: 70px;
+}
+
+.toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+
+    padding: 6px 10px;
+    background: none;
+    border: none;
+    border-radius: 4px;
+
+    color: var(--secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.toggle-password:hover {
+    background: var(--light);
+}
+
+
+/* Role choice cards */
+
+.auth-card .label {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.role-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+
+.auth-card .role-option {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
     gap: 10px;
-    margin: 18px 0;
-}
+    align-items: flex-start;
 
-.auth-card .remember {
-    display: flex;
-    align-items: center;
-    gap: 7px;
     margin: 0;
+    padding: 14px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #FCFCFA;
+
     font-weight: 400;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
 }
 
-.remember input {
+.auth-card .role-option input {
     width: auto;
+    margin-top: 3px;
+    accent-color: var(--primary);
 }
 
-.form-options a,
+.role-option strong {
+    display: block;
+    color: var(--primary);
+}
+
+.role-option small {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.role-option:has(input:checked) {
+    border-color: var(--secondary);
+    background: var(--light);
+}
+
+.doctor-fields {
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+    padding: 4px 16px 14px;
+    background: var(--background);
+    border-radius: 8px;
+}
+
+.field-hint {
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.field-hint:empty {
+    display: none;
+}
+
+.field-hint.error {
+    color: #A9443F;
+    font-weight: 600;
+}
+
 .auth-footer a {
     color: var(--secondary);
     font-weight: 600;
@@ -196,7 +322,18 @@ a {
 
 .auth-button:hover {
     background: var(--secondary);
-    transform: translateY(-2px);
+}
+
+.auth-button.is-loading {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.auth-card input:focus-visible,
+.auth-button:focus-visible,
+.toggle-password:focus-visible {
+    outline: 3px solid rgba(85, 121, 104, 0.35);
+    outline-offset: 2px;
 }
 
 .auth-footer {
@@ -237,7 +374,7 @@ a {
         font-size: 38px;
     }
 
-    .auth-note {
+    .auth-points {
         display: none;
     }
 }
@@ -254,4 +391,13 @@ a {
     .register-heading h1 {
         font-size: 32px;
     }
+
+    .role-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+.optional {
+    color: var(--muted);
+    font-weight: 400;
 }

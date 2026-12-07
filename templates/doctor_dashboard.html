@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -8,45 +7,30 @@
 
     <title>Doctor Dashboard | CareBridge</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 
 <body>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-
-        <a href="{{ url_for('index') }}" class="logo">
-            <span class="logo-icon">C</span>
-            CareBridge
-        </a>
-
-        <p class="side-label">WORKSPACE</p>
-
-        <a href="#overview" class="side-link active">Dashboard</a>
-        <a href="#patients" class="side-link">My Patients</a>
-        <a href="#requests" class="side-link">Connection Requests</a>
-        <a href="#activity" class="side-link">Recent Activity</a>
-
-        <div class="sidebar-bottom">
-            <a href="{{ url_for('logout') }}" class="side-link">Sign out</a>
-        </div>
-
-    </aside>
+    {% set active = "dashboard" %}
+    {% include "partials/doctor_sidebar.html" %}
 
 
     <!-- MAIN DASHBOARD -->
-    <main class="dashboard">
+    <main class="main">
+    <div class="page">
 
 
         <!-- HEADER -->
         <header class="topbar" id="overview">
 
-            <div>
-                <p class="eyebrow">DOCTOR WORKSPACE</p>
+            <button class="menu-button" type="button" data-menu-open aria-label="Open menu">&#9776;</button>
+
+            <div class="topbar-text">
+                <p class="eyebrow">Doctor workspace</p>
 
                 <h1>
-                    Welcome, Dr. {{ user.name if user else "Doctor" }}
+                    <span data-greeting>Welcome</span>, Dr. {{ user.name if user else "Doctor" }}
                 </h1>
 
                 <p class="muted">
@@ -54,307 +38,112 @@
                 </p>
             </div>
 
-            <div class="profile">
-                {{ user.name[0].upper() if user and user.name else "D" }}
-            </div>
-
         </header>
 
 
-        <!-- WELCOME BANNER -->
-        <section class="welcome-banner">
+        {% include "partials/flash.html" %}
 
-            <div class="welcome-content">
 
-                <p class="banner-label">CARE THAT CONNECTS</p>
-
-                <h2>Better insights. Better care.</h2>
-
-                <p>
-                    Review patient symptom records, track health trends
-                    and stay informed about their progress.
-                </p>
-
-                <a href="#patients" class="banner-button">
-                    View my patients
-                </a>
-
+        <!-- VERIFICATION NOTICE -->
+        {% if doctor and not doctor.is_verified %}
+        <div class="notice" role="status">
+            <div>
+                <strong>Your profile is waiting for verification</strong>
+                Patients can only find you in search after an administrator verifies your license
+                ({{ doctor.license_number }}).
             </div>
-
-            <div class="banner-decoration">
-                <div class="decoration-circle circle-one"></div>
-                <div class="decoration-circle circle-two"></div>
-                <div class="health-symbol">+</div>
-            </div>
-
-        </section>
+        </div>
+        {% endif %}
 
 
         <!-- STATISTICS -->
         <section class="stats-grid">
 
             <article class="stat-card">
-
-                <div class="stat-top">
-                    <span class="stat-icon blue">01</span>
-                    <span class="stat-caption">PATIENTS</span>
-                </div>
-
-                <p>Connected patients</p>
-
-                <h2>{{ total_patients | default(0) }}</h2>
-
-                <span class="stat-description">
-                    Patients connected to you
-                </span>
-
+                <p class="stat-label">Connected patients</p>
+                <p class="stat-value">{{ total_patients | default(0) }}</p>
+                <p class="stat-note">Sharing their records with you</p>
             </article>
 
 
             <article class="stat-card">
-
-                <div class="stat-top">
-                    <span class="stat-icon purple">02</span>
-                    <span class="stat-caption">REQUESTS</span>
-                </div>
-
-                <p>Pending requests</p>
-
-                <h2>{{ pending_requests | default(0) }}</h2>
-
-                <span class="stat-description">
-                    Awaiting your response
-                </span>
-
+                <p class="stat-label">Pending requests</p>
+                <p class="stat-value {{ 'text-amber' if pending_requests }}">{{ pending_requests | default(0) }}</p>
+                <p class="stat-note">
+                    {% if pending_requests %}
+                        <a href="#requests">Review now</a>
+                    {% else %}
+                        You're all caught up
+                    {% endif %}
+                </p>
             </article>
 
 
             <article class="stat-card">
-
-                <div class="stat-top">
-                    <span class="stat-icon orange">03</span>
-                    <span class="stat-caption">ACTIVITY</span>
-                </div>
-
-                <p>Recent symptom entries</p>
-
-                <h2>{{ recent_entries | default(0) }}</h2>
-
-                <span class="stat-description">
-                    Entries from your patients
-                </span>
-
+                <p class="stat-label">New symptom entries</p>
+                <p class="stat-value">{{ recent_entries | default(0) }}</p>
+                <p class="stat-note">From your patients, last 7 days</p>
             </article>
 
 
             <article class="stat-card">
-
-                <div class="stat-top">
-                    <span class="stat-icon green">04</span>
-                    <span class="stat-caption">PROFILE</span>
-                </div>
-
-                <p>Account verification</p>
+                <p class="stat-label">Account status</p>
 
                 {% if doctor and doctor.is_verified %}
-
-                    <h2 class="verified-text">Verified</h2>
-
-                    <span class="stat-description">
-                        Doctor profile verified
-                    </span>
-
+                    <p class="stat-value text-green">Verified</p>
+                    <p class="stat-note">Visible to patients</p>
                 {% else %}
-
-                    <h2 class="pending-text">Pending</h2>
-
-                    <span class="stat-description">
-                        Verification pending
-                    </span>
-
+                    <p class="stat-value text-amber">Pending</p>
+                    <p class="stat-note">Waiting for admin review</p>
                 {% endif %}
-
             </article>
-
-        </section>
-
-
-        <!-- PATIENT MANAGEMENT -->
-        <section class="panel patients-panel" id="patients">
-
-            <div class="panel-heading">
-
-                <div>
-                    <p class="eyebrow">PATIENT MANAGEMENT</p>
-
-                    <h2>My patients</h2>
-
-                    <p class="muted">
-                        View and manage your connected patients.
-                    </p>
-                </div>
-
-                <span class="patient-count">
-                    {{ total_patients | default(0) }} Patients
-                </span>
-
-            </div>
-
-
-            <!-- SEARCH -->
-            <div class="search-container">
-
-                <input
-                    type="text"
-                    id="patientSearch"
-                    placeholder="Search patients by name or email..."
-                    onkeyup="searchPatients()">
-
-            </div>
-
-
-            <!-- PATIENT TABLE -->
-            <div class="table-wrapper">
-
-                <table id="patientTable">
-
-                    <thead>
-
-                        <tr>
-                            <th>Patient</th>
-                            <th>Email</th>
-                            <th>Last Activity</th>
-                            <th>Records</th>
-                            <th>Action</th>
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody>
-
-                        {% for patient in patients | default([]) %}
-
-                        <tr>
-
-                            <td>
-                                <div class="patient-info">
-
-                                    <div class="patient-avatar">
-                                        {{ patient.user.name[0].upper() }}
-                                    </div>
-
-                                    <span class="patient-name">
-                                        {{ patient.user.name }}
-                                    </span>
-
-                                </div>
-                            </td>
-
-
-                            <td>
-                                {{ patient.user.email }}
-                            </td>
-
-
-                            <td>
-                                {% if patient.last_activity %}
-                                    {{ patient.last_activity.strftime("%d %b %Y") }}
-                                {% else %}
-                                    No activity
-                                {% endif %}
-                            </td>
-
-
-                            <td>
-                                {{ patient.total_entries }}
-                            </td>
-
-
-                            <td>
-                                <a
-                                    href="{{ url_for('patient_details', patient_id=patient.id) }}"
-                                    class="view-button">
-                                    View details
-                                </a>
-                            </td>
-
-                        </tr>
-
-                        {% else %}
-
-                        <tr>
-                            <td colspan="5" class="empty-state">
-                                No connected patients yet.
-                            </td>
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
 
         </section>
 
 
         <!-- CONNECTION REQUESTS -->
-        <section class="panel requests-panel" id="requests">
+        <section class="panel" id="requests">
 
             <div class="panel-heading">
-
                 <div>
-                    <p class="eyebrow">PATIENT CONNECTIONS</p>
-
+                    <p class="eyebrow">Patient connections</p>
                     <h2>Connection requests</h2>
-
-                    <p class="muted">
-                        Review patients requesting to connect with you.
-                    </p>
+                    <p>Accepting a request lets you view that patient's symptom history.</p>
                 </div>
 
+                {% if pending_requests %}
+                    <span class="badge pending">{{ pending_requests }} waiting</span>
+                {% endif %}
             </div>
 
 
-            <div class="requests-list">
+            <div class="card-list">
 
                 {% for request_item in connection_requests | default([]) %}
 
-                <div class="request-item">
+                <div class="list-card">
 
-                    <div class="patient-info">
-
-                        <div class="patient-avatar">
-                            {{ request_item.patient.user.name[0].upper() }}
-                        </div>
-
+                    <div class="person">
+                        <span class="avatar">{{ request_item.patient.user.name[0]|upper }}</span>
                         <div>
-                            <h3>
-                                {{ request_item.patient.user.name }}
-                            </h3>
-
-                            <p>
-                                Requested
-                                {{ request_item.requested_at.strftime("%d %b %Y") }}
-                            </p>
+                            <strong>{{ request_item.patient.user.name }}</strong>
+                            <small>{{ request_item.patient.user.email }} · Requested {{ request_item.requested_at.strftime("%d %b %Y") }}</small>
                         </div>
-
                     </div>
 
 
-                    <div class="request-actions">
+                    <div class="list-card-actions">
 
                         <form
                             action="{{ url_for('respond_request', request_id=request_item.id) }}"
                             method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                             <button
                                 type="submit"
                                 name="action"
                                 value="accept"
-                                class="accept-button">
+                                class="btn btn-primary btn-small">
                                 Accept
                             </button>
 
@@ -362,7 +151,8 @@
                                 type="submit"
                                 name="action"
                                 value="reject"
-                                class="reject-button">
+                                class="btn btn-danger btn-small"
+                                data-confirm="Reject the request from {{ request_item.patient.user.name }}?">
                                 Reject
                             </button>
 
@@ -375,7 +165,8 @@
                 {% else %}
 
                 <div class="empty-state">
-                    No pending connection requests.
+                    <strong>No pending requests</strong>
+                    New requests from patients will show up here.
                 </div>
 
                 {% endfor %}
@@ -385,21 +176,111 @@
         </section>
 
 
-        <!-- RECENT ACTIVITY -->
-        <section class="panel activity-panel" id="activity">
+        <!-- PATIENT MANAGEMENT -->
+        <section class="panel" id="patients">
 
             <div class="panel-heading">
 
                 <div>
-                    <p class="eyebrow">PATIENT UPDATES</p>
-
-                    <h2>Recent symptom activity</h2>
-
-                    <p class="muted">
-                        Latest symptom entries from your connected patients.
-                    </p>
+                    <p class="eyebrow">Patient management</p>
+                    <h2>My patients</h2>
+                    <p>{{ total_patients | default(0) }} connected patient{{ "" if total_patients == 1 else "s" }}.</p>
                 </div>
 
+                {% if patients %}
+                    <input
+                        type="search"
+                        class="search-input"
+                        placeholder="Search by name or email..."
+                        aria-label="Search patients"
+                        data-table-search="patientTable">
+                {% endif %}
+
+            </div>
+
+
+            <!-- PATIENT TABLE -->
+            <div class="table-wrapper">
+
+                <table id="patientTable">
+
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Last activity</th>
+                            <th>Records</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for patient in patients | default([]) %}
+
+                        <tr data-row>
+
+                            <td>
+                                <div class="person">
+                                    <span class="avatar">{{ patient.user.name[0]|upper }}</span>
+                                    <div>
+                                        <strong>{{ patient.user.name }}</strong>
+                                        <small>{{ patient.user.email }}</small>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>
+                                {% if patient.last_activity %}
+                                    {{ patient.last_activity.strftime("%d %b %Y") }}
+                                {% else %}
+                                    <span class="muted">No entries yet</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ patient.total_entries }}</td>
+
+                            <td>
+                                <a href="{{ url_for('patient_details', patient_id=patient.id) }}" class="btn btn-soft btn-small">
+                                    View records
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="4" class="empty-state">
+                                <strong>No connected patients yet</strong>
+                                Patients appear here after you accept their request.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                        <tr id="patientTableNoResults" hidden>
+                            <td colspan="4" class="empty-state">No patients match your search.</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- RECENT ACTIVITY -->
+        <section class="panel" id="activity">
+
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">Patient updates</p>
+                    <h2>Recent symptom activity</h2>
+                    <p>The 10 latest entries from your connected patients.</p>
+                </div>
             </div>
 
 
@@ -408,14 +289,12 @@
                 <table>
 
                     <thead>
-
                         <tr>
                             <th>Patient</th>
                             <th>Symptom</th>
                             <th>Severity</th>
                             <th>Date</th>
                         </tr>
-
                     </thead>
 
 
@@ -425,50 +304,28 @@
 
                         <tr>
 
-                            <td class="patient-name">
-                                {{ activity.patient.user.name }}
-                            </td>
+                            <td><strong>{{ activity.patient.user.name }}</strong></td>
+
+                            <td>{{ activity.description }}</td>
 
                             <td>
-                                {{ activity.description }}
-                            </td>
-
-                            <td>
-
                                 {% if activity.severity <= 3 %}
-
-                                    <span class="severity low">
-                                        {{ activity.severity }} / 10
-                                    </span>
-
+                                    <span class="severity low">{{ activity.severity }} / 10</span>
                                 {% elif activity.severity <= 6 %}
-
-                                    <span class="severity medium">
-                                        {{ activity.severity }} / 10
-                                    </span>
-
+                                    <span class="severity medium">{{ activity.severity }} / 10</span>
                                 {% else %}
-
-                                    <span class="severity high">
-                                        {{ activity.severity }} / 10
-                                    </span>
-
+                                    <span class="severity high">{{ activity.severity }} / 10</span>
                                 {% endif %}
-
                             </td>
 
-                            <td>
-                                {{ activity.timestamp.strftime("%d %b %Y") }}
-                            </td>
+                            <td>{{ activity.timestamp.strftime("%d %b %Y, %I:%M %p") }}</td>
 
                         </tr>
 
                         {% else %}
 
                         <tr>
-                            <td colspan="4" class="empty-state">
-                                No recent patient activity.
-                            </td>
+                            <td colspan="4" class="empty-state">No recent patient activity.</td>
                         </tr>
 
                         {% endfor %}
@@ -483,42 +340,15 @@
 
 
         <!-- FOOTER -->
-        <footer class="dashboard-footer">
+        <footer class="footer">
             CareBridge · Supporting better healthcare connections.
         </footer>
 
-
+    </div>
     </main>
 
 
-    <!-- SEARCH SCRIPT -->
-    <script>
-
-        function searchPatients() {
-
-            const input = document.getElementById("patientSearch");
-
-            const filter = input.value.toLowerCase();
-
-            const table = document.getElementById("patientTable");
-
-            const rows = table.getElementsByTagName("tr");
-
-            for (let i = 1; i < rows.length; i++) {
-
-                const rowText = rows[i].innerText.toLowerCase();
-
-                if (rowText.includes(filter)) {
-                    rows[i].style.display = "";
-                } else {
-                    rows[i].style.display = "none";
-                }
-
-            }
-
-        }
-
-    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 
 </body>
 
