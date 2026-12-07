@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Patient Details | CareBridge</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/details.css') }}">
+</head>
+
+<body>
+
+    <header class="details-nav">
+
+        <a href="/" class="logo">CareBridge</a>
+
+        <a href="{{ url_for('doctor_dashboard') }}" class="back-link">
+            Back to dashboard
+        </a>
+
+    </header>
+
+
+    <main class="details-container">
+
+        <!-- Page Heading -->
+        <section class="page-heading">
+
+            <p class="eyebrow">PATIENT RECORD</p>
+
+            <h1>Patient details</h1>
+
+            <p>Review patient-reported symptoms and historical records.</p>
+
+        </section>
+
+
+        <!-- Patient Profile -->
+        <section class="patient-profile">
+
+            <div class="patient-avatar">
+                {{ patient_user.name[0]|upper }}
+            </div>
+
+            <div>
+
+                <h2>{{ patient_user.name }}</h2>
+
+                <p>Patient ID: CB{{ "%04d"|format(patient.id) }}</p>
+
+                <span class="connected">Connected patient</span>
+
+            </div>
+
+        </section>
+
+
+        <!-- Calculate Summary -->
+        {% set total_entries = symptoms|length %}
+
+        {% set ns = namespace(total_severity=0) %}
+
+        {% for symptom in symptoms %}
+            {% set ns.total_severity = ns.total_severity + symptom.severity %}
+        {% endfor %}
+
+
+        <!-- Summary Cards -->
+        <section class="summary-grid">
+
+            <article class="summary-card">
+
+                <p>Total symptom entries</p>
+
+                <h2>{{ total_entries }}</h2>
+
+            </article>
+
+
+            <article class="summary-card">
+
+                <p>Average severity</p>
+
+                <h2>
+                    {% if total_entries > 0 %}
+                        {{ "%.1f"|format(ns.total_severity / total_entries) }} / 10
+                    {% else %}
+                        0 / 10
+                    {% endif %}
+                </h2>
+
+            </article>
+
+
+            <article class="summary-card">
+
+                <p>Last recorded</p>
+
+                <h2>
+                    {% if symptoms %}
+                        {{ symptoms[-1].timestamp.strftime('%d %b %Y') }}
+                    {% else %}
+                        --
+                    {% endif %}
+                </h2>
+
+            </article>
+
+        </section>
+
+
+        <!-- Symptom History -->
+        <section class="details-panel">
+
+            <p class="eyebrow">SYMPTOM HISTORY</p>
+
+            <h2>Patient-reported entries</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Symptom description</th>
+                            <th>Severity</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for symptom in symptoms|reverse %}
+
+                        <tr>
+
+                            <td>
+                                {{ symptom.description }}
+                            </td>
+
+
+                            <td>
+
+                                {% if symptom.severity <= 3 %}
+
+                                    <span class="severity low">
+                                        {{ symptom.severity }} / 10
+                                    </span>
+
+                                {% elif symptom.severity <= 6 %}
+
+                                    <span class="severity medium">
+                                        {{ symptom.severity }} / 10
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="severity high">
+                                        {{ symptom.severity }} / 10
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td>
+                                {{ symptom.timestamp.strftime('%d %b %Y') }}
+                            </td>
+
+
+                            <td>
+                                {{ symptom.timestamp.strftime('%I:%M %p') }}
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="4" class="empty-state">
+                                No symptom records available.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        
+        <!-- Doctor's Notes -->
+        <section class="details-panel notes-panel">
+
+            <p class="eyebrow">CLINICAL OBSERVATIONS</p>
+
+            <h2>Doctor's notes</h2>
+
+            <form action="{{ url_for('save_doctor_note', patient_id=patient.id) }}"
+                method="POST">
+
+                <textarea
+                    name="note"
+                    placeholder="Add a clinical observation or follow-up note..."
+                    maxlength="5000"
+                    required></textarea>
+
+                <button type="submit" class="primary-btn">
+                    Save note
+                </button>
+
+            </form>
+
+            <p class="disclaimer">
+                Notes are separate from patient-reported symptom entries.
+            </p>
+
+            <div class="notes-history">
+
+                <h3>Previous notes</h3>
+
+                {% for note in notes %}
+
+                    <div class="note-card">
+
+                        <p>{{ note.note }}</p>
+
+                        <span class="note-date">
+                            {{ note.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                        </span>
+
+                    </div>
+
+                {% else %}
+
+                    <p class="empty-state">
+                        No clinical notes have been added yet.
+                    </p>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <footer>
+            CareBridge · Confidential patient information
+        </footer>
+
+    </main>
+
+</body>
+</html>

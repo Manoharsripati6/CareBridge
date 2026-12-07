@@ -1,9 +1,7 @@
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap');
 
-/* =========================
-   GLOBAL VARIABLES
-========================= */
+/* GLOBAL VARIABLES */
 
 :root {
     --primary: #24483D;
@@ -46,9 +44,7 @@ img {
     max-width: 100%;
 }
 
-/* =========================
-   NAVIGATION
-========================= */
+/* NAVIGATION */
 
 header {
     width: 100%;
@@ -123,9 +119,7 @@ header {
     box-shadow: 0 8px 20px rgba(36, 72, 61, 0.16);
 }
 
-/* =========================
-   HERO SECTION
-========================= */
+/* HERO SECTION */
 
 .hero {
     max-width: 1250px;
@@ -213,9 +207,7 @@ header {
     box-shadow: var(--shadow);
 }
 
-/* =========================
-   ABOUT SECTION
-========================= */
+/* ABOUT SECTION */
 
 .intro {
     background: var(--light);
@@ -241,9 +233,7 @@ header {
     line-height: 1.9;
 }
 
-/* =========================
-   FEATURES SECTION
-========================= */
+/* FEATURES SECTION */
 
 .features {
     max-width: 1100px;
@@ -301,9 +291,7 @@ header {
     line-height: 1.8;
 }
 
-/* =========================
-   CALL TO ACTION
-========================= */
+/* CALL TO ACTION */
 
 .cta {
     background: var(--primary);
@@ -364,9 +352,7 @@ header {
     background: var(--light);
 }
 
-/* =========================
-   FOOTER
-========================= */
+/* FOOTER */
 
 footer {
     padding: 45px 25px;
@@ -391,9 +377,7 @@ footer .copyright {
     font-size: 12px;
 }
 
-/* =========================
-   ANIMATIONS
-========================= */
+/* ANIMATIONS */
 
 @keyframes fadeUp {
     from {
@@ -415,9 +399,7 @@ footer .copyright {
     animation: fadeUp 1s ease both;
 }
 
-/* =========================
-   RESPONSIVE DESIGN
-========================= */
+/* RESPONSIVE DESIGN */
 
 @media (max-width: 900px) {
     .hero {
